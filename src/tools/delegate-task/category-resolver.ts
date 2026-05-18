@@ -60,9 +60,11 @@ export async function resolveCategoryExecution(
   args: DelegateTaskArgs,
   executorCtx: ExecutorContext,
   inheritedModel: string | undefined,
-  systemDefaultModel: string | undefined
+  systemDefaultModel: string | undefined,
+  defaultModel?: string
 ): Promise<CategoryResolutionResult> {
   const { client, userCategories, sisyphusJuniorModel } = executorCtx
+  const effectiveDefaultModel = defaultModel ?? executorCtx.defaultModel
 
   const categoryName = args.category!
   const enabledCategories = mergeCategories(userCategories)
@@ -89,6 +91,7 @@ export async function resolveCategoryExecution(
     inheritedModel,
     systemDefaultModel,
     availableModels,
+    defaultModel: effectiveDefaultModel,
   })
 
   if (!resolved) {

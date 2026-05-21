@@ -103,7 +103,7 @@ export function isGpt5_2Model(model: string): boolean {
 
 export function isClaudeOpus47Model(model: string): boolean {
   const modelName = extractModelName(model).toLowerCase().replaceAll(".", "-");
-  return modelName.includes("claude-opus-4-7");
+  return modelName.includes("claude-opus-4-7") || modelName.includes("claude-opus-4-6");
 }
 
 /**

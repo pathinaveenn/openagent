@@ -189,7 +189,7 @@ Max Concurrent: 7 (Waves 1 & 2)
 
   **Recommended Agent Profile**:
   > Select category + skills based on task domain. Justify each choice.
-  - **Category**: \`[visual-engineering | ultrabrain | artistry | quick | unspecified-low | unspecified-high | writing]\`
+  - **Category**: \`[visual-engineering | ultrabrain | artistry | quick | unspecified-low | unspecified-high | writing | non-coding-writing]\`
     - Reason: [Why this category fits the task domain]
   - **Skills**: [\`skill-1\`, \`skill-2\`]
     - \`skill-1\`: [Why needed - domain overlap explanation]

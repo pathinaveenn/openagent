@@ -2,10 +2,10 @@ import { describe, expect, test } from "bun:test"
 import { OhMyOpenCodeConfigSchema } from "./oh-my-opencode-config"
 
 describe("OhMyOpenCodeConfigSchema disabled_skills", () => {
-  test("accepts review-work and ai-slop-remover", () => {
+  test("accepts core and non-coding writing builtin skills", () => {
     // given
     const config = {
-      disabled_skills: ["review-work", "ai-slop-remover"],
+      disabled_skills: ["review-work", "ai-slop-remover", "locale-aware-writing", "law-policy-writing"],
     }
 
     // when
@@ -17,6 +17,8 @@ describe("OhMyOpenCodeConfigSchema disabled_skills", () => {
       expect(result.data.disabled_skills).toEqual([
         "review-work",
         "ai-slop-remover",
+        "locale-aware-writing",
+        "law-policy-writing",
       ])
     }
   })

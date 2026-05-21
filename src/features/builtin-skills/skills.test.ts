@@ -1,6 +1,18 @@
 import { describe, test, expect } from "bun:test"
 import { createBuiltinSkills } from "./skills"
 
+const ALWAYS_ON_NON_BROWSER_SKILLS = [
+	"frontend-ui-ux",
+	"git-master",
+	"review-work",
+	"ai-slop-remover",
+	"locale-aware-writing",
+	"official-document-writing",
+	"creative-writing",
+	"law-policy-writing",
+	"product-definition-writing",
+]
+
 describe("createBuiltinSkills", () => {
 	test("returns playwright skill by default", () => {
 		// given - no options (default)
@@ -83,7 +95,7 @@ describe("createBuiltinSkills", () => {
 		expect(agentBrowserSkill!.template).toContain("agent-browser snapshot")
 	})
 
-	test("always includes frontend-ui-ux, git-master, review-work, and ai-slop-remover skills", () => {
+	test("always includes core and non-coding writing skills", () => {
 		// given - both provider options
 
 		// when
@@ -93,14 +105,13 @@ describe("createBuiltinSkills", () => {
 
 		// then
 		for (const skills of [defaultSkills, agentBrowserSkills, devBrowserSkills]) {
-			expect(skills.find((s) => s.name === "frontend-ui-ux")).toBeDefined()
-			expect(skills.find((s) => s.name === "git-master")).toBeDefined()
-			expect(skills.find((s) => s.name === "review-work")).toBeDefined()
-			expect(skills.find((s) => s.name === "ai-slop-remover")).toBeDefined()
+			for (const skillName of ALWAYS_ON_NON_BROWSER_SKILLS) {
+				expect(skills.find((s) => s.name === skillName)).toBeDefined()
+			}
 		}
 	})
 
-	test("returns exactly 5 skills regardless of provider", () => {
+	test("returns exactly 10 skills regardless of provider", () => {
 		// given
 
 		// when
@@ -109,9 +120,9 @@ describe("createBuiltinSkills", () => {
 		const devBrowserSkills = createBuiltinSkills({ browserProvider: "dev-browser" })
 
 		// then
-		expect(defaultSkills).toHaveLength(5)
-		expect(agentBrowserSkills).toHaveLength(5)
-		expect(devBrowserSkills).toHaveLength(5)
+		expect(defaultSkills).toHaveLength(10)
+		expect(agentBrowserSkills).toHaveLength(10)
+		expect(devBrowserSkills).toHaveLength(10)
 	})
 
 	test("should exclude playwright when it is in disabledSkills", () => {
@@ -128,7 +139,8 @@ describe("createBuiltinSkills", () => {
 		expect(skills.map((s) => s.name)).not.toContain("dev-browser")
 		expect(skills.map((s) => s.name)).toContain("review-work")
 		expect(skills.map((s) => s.name)).toContain("ai-slop-remover")
-		expect(skills.length).toBe(4)
+		expect(skills.map((s) => s.name)).toContain("locale-aware-writing")
+		expect(skills.length).toBe(9)
 	})
 
 	test("should exclude multiple skills when they are in disabledSkills", () => {
@@ -145,12 +157,13 @@ describe("createBuiltinSkills", () => {
 		expect(skills.map((s) => s.name)).not.toContain("dev-browser")
 		expect(skills.map((s) => s.name)).toContain("review-work")
 		expect(skills.map((s) => s.name)).toContain("ai-slop-remover")
-		expect(skills.length).toBe(3)
+		expect(skills.map((s) => s.name)).toContain("official-document-writing")
+		expect(skills.length).toBe(8)
 	})
 
 	test("should return an empty array when all skills are disabled", () => {
 		// #given
-		const options = { disabledSkills: new Set(["playwright", "frontend-ui-ux", "git-master", "review-work", "ai-slop-remover"]) }
+		const options = { disabledSkills: new Set(["playwright", ...ALWAYS_ON_NON_BROWSER_SKILLS]) }
 
 		// #when
 		const skills = createBuiltinSkills(options)
@@ -167,7 +180,7 @@ describe("createBuiltinSkills", () => {
 		const skills = createBuiltinSkills(options)
 
 		// #then
-		expect(skills.length).toBe(5)
+		expect(skills.length).toBe(10)
 	})
 
 	test("review-work skill has correct structure", () => {
@@ -200,6 +213,31 @@ describe("createBuiltinSkills", () => {
 		expect(aiSlopRemover!.description).toContain("AI-generated code smells")
 		expect(aiSlopRemover!.template).toContain("DETECTION CRITERIA")
 		expect(aiSlopRemover!.template).toContain("SAFETY RULES")
+	})
+
+	test("non-coding writing skills have correct boundaries", () => {
+		// #given - default options
+
+		// #when
+		const skills = createBuiltinSkills()
+		const localeAware = skills.find((s) => s.name === "locale-aware-writing")
+		const officialDocument = skills.find((s) => s.name === "official-document-writing")
+		const creativeWriting = skills.find((s) => s.name === "creative-writing")
+		const lawPolicy = skills.find((s) => s.name === "law-policy-writing")
+		const productDefinition = skills.find((s) => s.name === "product-definition-writing")
+
+		// #then
+		expect(localeAware).toBeDefined()
+		expect(localeAware!.template).toContain("document culture")
+		expect(officialDocument).toBeDefined()
+		expect(officialDocument!.template).toContain("official correspondence")
+		expect(creativeWriting).toBeDefined()
+		expect(creativeWriting!.template).toContain("voice")
+		expect(lawPolicy).toBeDefined()
+		expect(lawPolicy!.template).toContain("Out of Scope")
+		expect(lawPolicy!.template).toContain("Client-specific legal advice")
+		expect(productDefinition).toBeDefined()
+		expect(productDefinition!.template).toContain("acceptance criteria")
 	})
 
 	test("returns playwright-cli skill when browserProvider is 'playwright-cli'", () => {

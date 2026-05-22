@@ -16,6 +16,8 @@ function createConfig(overrides: Partial<InstallConfig> = {}): InstallConfig {
     hasZaiCodingPlan: false,
     hasKimiForCoding: false,
     hasOpencodeGo: false,
+    hasBailianCodingPlan: false,
+    hasMinimax: false,
     hasVercelAiGateway: false,
     ...overrides,
   }
@@ -201,6 +203,47 @@ describe("generateModelConfig", () => {
 
       // #then should use ZAI_MODEL for librarian
       expect(result).toMatchSnapshot()
+    })
+
+    test("uses Bailian qwen for utility agents when only Bailian is available", () => {
+      // #given only Bailian Coding Plan is available
+      const config = createConfig({ hasBailianCodingPlan: true })
+
+      // #when generateModelConfig is called
+      const result = generateModelConfig(config)
+
+      // #then utility agents should use Bailian's Qwen route
+      expect(result.agents?.librarian?.model).toBe("bailian-coding-plan/qwen3.5-plus")
+      expect(result.agents?.explore?.model).toBe("bailian-coding-plan/qwen3.5-plus")
+      expect(result.agents?.sisyphus?.model).toBe("bailian-coding-plan/kimi-k2.5")
+    })
+
+    test("keeps ZAI preferred over Bailian for librarian when both are available", () => {
+      // #given Z.ai and Bailian are both available
+      const config = createConfig({
+        hasZaiCodingPlan: true,
+        hasBailianCodingPlan: true,
+      })
+
+      // #when generateModelConfig is called
+      const result = generateModelConfig(config)
+
+      // #then existing Z.ai librarian behavior should be preserved
+      expect(result.agents?.librarian?.model).toBe("zai-coding-plan/glm-4.7")
+      expect(result.agents?.explore?.model).toBe("bailian-coding-plan/qwen3.5-plus")
+    })
+
+    test("uses direct MiniMax for utility work when only MiniMax is available", () => {
+      // #given only MiniMax is available
+      const config = createConfig({ hasMinimax: true })
+
+      // #when generateModelConfig is called
+      const result = generateModelConfig(config)
+
+      // #then direct MiniMax is limited to utility-capable chains
+      expect(result.agents?.librarian?.model).toBe("minimax/MiniMax-M2.5")
+      expect(result.agents?.explore?.model).toBe("minimax/MiniMax-M2.5")
+      expect(result.agents?.hephaestus).toBeUndefined()
     })
   })
 

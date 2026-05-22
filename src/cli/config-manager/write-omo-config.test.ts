@@ -20,6 +20,8 @@ const installConfig: InstallConfig = {
   hasZaiCodingPlan: false,
   hasKimiForCoding: false,
   hasOpencodeGo: false,
+  hasBailianCodingPlan: false,
+  hasMinimax: false,
   hasVercelAiGateway: false,
 }
 

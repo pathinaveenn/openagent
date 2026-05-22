@@ -9,8 +9,10 @@ export interface InstallArgs {
   copilot?: BooleanArg
   opencodeZen?: BooleanArg
   zaiCodingPlan?: BooleanArg
-kimiForCoding?: BooleanArg
+  kimiForCoding?: BooleanArg
   opencodeGo?: BooleanArg
+  bailianCodingPlan?: BooleanArg
+  minimax?: BooleanArg
   vercelAiGateway?: BooleanArg
   skipAuth?: boolean
 }
@@ -25,6 +27,8 @@ export interface InstallConfig {
   hasZaiCodingPlan: boolean
   hasKimiForCoding: boolean
   hasOpencodeGo: boolean
+  hasBailianCodingPlan: boolean
+  hasMinimax: boolean
   hasVercelAiGateway: boolean
 }
 
@@ -46,5 +50,7 @@ export interface DetectedConfig {
   hasZaiCodingPlan: boolean
   hasKimiForCoding: boolean
   hasOpencodeGo: boolean
+  hasBailianCodingPlan: boolean
+  hasMinimax: boolean
   hasVercelAiGateway: boolean
 }

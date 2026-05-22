@@ -314,6 +314,26 @@ describe("transformModelForProvider", () => {
     })
   })
 
+  describe("direct MiniMax-compatible providers", () => {
+    test("normalizes minimax-m2.5 casing for minimax", () => {
+      // #given minimax provider and lowercase MiniMax model alias
+      // #when transformModelForProvider is called
+      const result = transformModelForProvider("minimax", "minimax-m2.5")
+
+      // #then should produce the provider's canonical model casing
+      expect(result).toBe("MiniMax-M2.5")
+    })
+
+    test("normalizes minimax-m2.5 casing for bailian-coding-plan", () => {
+      // #given bailian-coding-plan provider and lowercase MiniMax model alias
+      // #when transformModelForProvider is called
+      const result = transformModelForProvider("bailian-coding-plan", "minimax-m2.5")
+
+      // #then should produce the provider's canonical model casing
+      expect(result).toBe("MiniMax-M2.5")
+    })
+  })
+
   describe("unknown provider", () => {
     test("passes model through unchanged for unknown provider", () => {
       // #given unknown provider and any model

@@ -30,6 +30,7 @@ export const AGENT_MODEL_REQUIREMENTS: Record<string, ModelRequirement> = {
       {
         providers: [
           "opencode",
+          "bailian-coding-plan",
           "moonshotai",
           "moonshotai-cn",
           "firmware",
@@ -40,7 +41,7 @@ export const AGENT_MODEL_REQUIREMENTS: Record<string, ModelRequirement> = {
         model: "kimi-k2.5",
       },
       { providers: ["openai", "github-copilot", "opencode", "vercel"], model: "gpt-5.5", variant: "medium" },
-      { providers: ["zai-coding-plan", "opencode", "vercel"], model: "glm-5" },
+      { providers: ["zai-coding-plan", "opencode", "bailian-coding-plan", "vercel"], model: "glm-5" },
       { providers: ["opencode"], model: "big-pickle" },
     ],
     requiresAnyModel: true,
@@ -78,9 +79,10 @@ export const AGENT_MODEL_REQUIREMENTS: Record<string, ModelRequirement> = {
   librarian: {
     fallbackChain: [
       { providers: ["openai"], model: "gpt-5.4-mini-fast" },
-      { providers: ["opencode-go"], model: "qwen3.5-plus" },
+      { providers: ["opencode-go", "bailian-coding-plan"], model: "qwen3.5-plus" },
       { providers: ["vercel"], model: "minimax-m2.7-highspeed" },
       { providers: ["opencode-go", "vercel"], model: "minimax-m2.7" },
+      { providers: ["bailian-coding-plan", "minimax"], model: "minimax-m2.5" },
       { providers: ["anthropic", "opencode", "vercel"], model: "claude-haiku-4-5" },
       { providers: ["openai", "opencode", "vercel"], model: "gpt-5.4-nano" },
     ],
@@ -88,9 +90,10 @@ export const AGENT_MODEL_REQUIREMENTS: Record<string, ModelRequirement> = {
   explore: {
     fallbackChain: [
       { providers: ["openai"], model: "gpt-5.4-mini-fast" },
-      { providers: ["opencode-go"], model: "qwen3.5-plus" },
+      { providers: ["opencode-go", "bailian-coding-plan"], model: "qwen3.5-plus" },
       { providers: ["vercel"], model: "minimax-m2.7-highspeed" },
       { providers: ["opencode-go", "vercel"], model: "minimax-m2.7" },
+      { providers: ["bailian-coding-plan", "minimax"], model: "minimax-m2.5" },
       { providers: ["anthropic", "opencode", "vercel"], model: "claude-haiku-4-5" },
       { providers: ["openai", "opencode", "vercel"], model: "gpt-5.4-nano" },
     ],
@@ -172,6 +175,7 @@ export const AGENT_MODEL_REQUIREMENTS: Record<string, ModelRequirement> = {
         variant: "medium",
       },
       { providers: ["opencode-go", "vercel"], model: "minimax-m2.7" },
+      { providers: ["bailian-coding-plan", "minimax"], model: "minimax-m2.5" },
     ],
   },
   "sisyphus-junior": {
@@ -184,6 +188,7 @@ export const AGENT_MODEL_REQUIREMENTS: Record<string, ModelRequirement> = {
         variant: "medium",
       },
       { providers: ["opencode-go", "vercel"], model: "minimax-m2.7" },
+      { providers: ["bailian-coding-plan", "minimax"], model: "minimax-m2.5" },
       { providers: ["opencode"], model: "big-pickle" },
     ],
   },
@@ -197,7 +202,7 @@ export const CATEGORY_MODEL_REQUIREMENTS: Record<string, ModelRequirement> = {
         model: "gemini-3.1-pro",
         variant: "high",
       },
-      { providers: ["zai-coding-plan", "opencode", "vercel"], model: "glm-5" },
+      { providers: ["zai-coding-plan", "opencode", "bailian-coding-plan", "vercel"], model: "glm-5" },
       {
         providers: ["anthropic", "github-copilot", "opencode", "vercel"],
         model: "claude-opus-4-7",
@@ -280,6 +285,7 @@ export const CATEGORY_MODEL_REQUIREMENTS: Record<string, ModelRequirement> = {
         model: "gemini-3-flash",
       },
       { providers: ["opencode-go", "vercel"], model: "minimax-m2.7" },
+      { providers: ["bailian-coding-plan", "minimax"], model: "minimax-m2.5" },
       { providers: ["opencode", "vercel"], model: "gpt-5-nano" },
     ],
   },
@@ -300,6 +306,7 @@ export const CATEGORY_MODEL_REQUIREMENTS: Record<string, ModelRequirement> = {
         model: "gemini-3-flash",
       },
       { providers: ["opencode-go", "vercel"], model: "minimax-m2.7" },
+      { providers: ["bailian-coding-plan", "minimax"], model: "minimax-m2.5" },
     ],
   },
   "unspecified-high": {
@@ -314,10 +321,10 @@ export const CATEGORY_MODEL_REQUIREMENTS: Record<string, ModelRequirement> = {
         model: "gpt-5.5",
         variant: "high",
       },
-      { providers: ["zai-coding-plan", "opencode", "vercel"], model: "glm-5" },
+      { providers: ["zai-coding-plan", "opencode", "bailian-coding-plan", "vercel"], model: "glm-5" },
       { providers: ["kimi-for-coding"], model: "k2p5" },
       { providers: ["opencode-go", "vercel"], model: "glm-5.1" },
-      { providers: ["opencode", "vercel"], model: "kimi-k2.5" },
+      { providers: ["opencode", "bailian-coding-plan", "vercel"], model: "kimi-k2.5" },
       {
         providers: [
           "opencode",
@@ -344,6 +351,7 @@ export const CATEGORY_MODEL_REQUIREMENTS: Record<string, ModelRequirement> = {
         model: "claude-sonnet-4-6",
       },
       { providers: ["opencode-go", "vercel"], model: "minimax-m2.7" },
+      { providers: ["bailian-coding-plan", "minimax"], model: "minimax-m2.5" },
     ],
   },
 };

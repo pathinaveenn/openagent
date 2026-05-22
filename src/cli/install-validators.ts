@@ -38,8 +38,11 @@ export function formatConfigSummary(config: InstallConfig): string {
   lines.push(formatProvider("Gemini", config.hasGemini))
   lines.push(formatProvider("GitHub Copilot", config.hasCopilot, "fallback"))
   lines.push(formatProvider("OpenCode Zen", config.hasOpencodeZen, "opencode/ models"))
+  lines.push(formatProvider("OpenCode Go", config.hasOpencodeGo, "low-cost model bundle"))
   lines.push(formatProvider("Z.ai Coding Plan", config.hasZaiCodingPlan, "Librarian/Multimodal"))
   lines.push(formatProvider("Kimi For Coding", config.hasKimiForCoding, "Sisyphus/Prometheus fallback"))
+  lines.push(formatProvider("Bailian Coding Plan", config.hasBailianCodingPlan, "Qwen/GLM/Kimi"))
+  lines.push(formatProvider("MiniMax", config.hasMinimax, "utility fallbacks"))
   lines.push(formatProvider("Vercel AI Gateway", config.hasVercelAiGateway, "universal proxy"))
 
   lines.push("")
@@ -49,7 +52,7 @@ export function formatConfigSummary(config: InstallConfig): string {
   lines.push(color.bold(color.white("Model Assignment")))
   lines.push("")
   lines.push(`  ${SYMBOLS.info} Models auto-configured based on provider priority`)
-  lines.push(`  ${SYMBOLS.bullet} Priority: Native > Copilot > OpenCode Zen > Z.ai`)
+  lines.push(`  ${SYMBOLS.bullet} Priority: Native > Copilot > OpenCode Zen > OpenCode Go > Z.ai > Kimi > Bailian > MiniMax > Vercel`)
 
   return lines.join("\n")
 }
@@ -154,6 +157,14 @@ export function validateNonTuiArgs(args: InstallArgs): { valid: boolean; errors:
     errors.push(`Invalid --kimi-for-coding value: ${args.kimiForCoding} (expected: no, yes)`)
   }
 
+  if (args.bailianCodingPlan !== undefined && !["no", "yes"].includes(args.bailianCodingPlan)) {
+    errors.push(`Invalid --bailian-coding-plan value: ${args.bailianCodingPlan} (expected: no, yes)`)
+  }
+
+  if (args.minimax !== undefined && !["no", "yes"].includes(args.minimax)) {
+    errors.push(`Invalid --minimax value: ${args.minimax} (expected: no, yes)`)
+  }
+
   if (args.vercelAiGateway !== undefined && !["no", "yes"].includes(args.vercelAiGateway)) {
     errors.push(`Invalid --vercel-ai-gateway value: ${args.vercelAiGateway} (expected: no, yes)`)
   }
@@ -170,8 +181,10 @@ export function argsToConfig(args: InstallArgs): InstallConfig {
     hasCopilot: args.copilot === "yes",
     hasOpencodeZen: args.opencodeZen === "yes",
     hasZaiCodingPlan: args.zaiCodingPlan === "yes",
-hasKimiForCoding: args.kimiForCoding === "yes",
+    hasKimiForCoding: args.kimiForCoding === "yes",
     hasOpencodeGo: args.opencodeGo === "yes",
+    hasBailianCodingPlan: args.bailianCodingPlan === "yes",
+    hasMinimax: args.minimax === "yes",
     hasVercelAiGateway: args.vercelAiGateway === "yes",
   }
 }
@@ -183,8 +196,10 @@ export function detectedToInitialValues(detected: DetectedConfig): {
   copilot: BooleanArg
   opencodeZen: BooleanArg
   zaiCodingPlan: BooleanArg
-kimiForCoding: BooleanArg
+  kimiForCoding: BooleanArg
   opencodeGo: BooleanArg
+  bailianCodingPlan: BooleanArg
+  minimax: BooleanArg
   vercelAiGateway: BooleanArg
 } {
   let claude: ClaudeSubscription = "no"
@@ -199,8 +214,10 @@ kimiForCoding: BooleanArg
     copilot: detected.hasCopilot ? "yes" : "no",
     opencodeZen: detected.hasOpencodeZen ? "yes" : "no",
     zaiCodingPlan: detected.hasZaiCodingPlan ? "yes" : "no",
-kimiForCoding: detected.hasKimiForCoding ? "yes" : "no",
+    kimiForCoding: detected.hasKimiForCoding ? "yes" : "no",
     opencodeGo: detected.hasOpencodeGo ? "yes" : "no",
+    bailianCodingPlan: detected.hasBailianCodingPlan ? "yes" : "no",
+    minimax: detected.hasMinimax ? "yes" : "no",
     vercelAiGateway: detected.hasVercelAiGateway ? "yes" : "no",
   }
 }

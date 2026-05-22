@@ -55,6 +55,9 @@ function transformModelForProviderUsingAnthropicBehavior(
 	if (provider === "anthropic") {
 		return directAnthropicTransform(model)
 	}
+	if (provider === "minimax" || provider === "bailian-coding-plan") {
+		return model.replace(/^minimax-m2\.5$/i, "MiniMax-M2.5")
+	}
 	return model
 }
 

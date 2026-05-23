@@ -1030,6 +1030,10 @@ exports[`generateModelConfig fallback providers uses OpenCode Zen models when on
           "model": "opencode/claude-opus-4-7",
           "variant": "max",
         },
+        {
+          "model": "opencode/deepseek-v4-pro",
+          "variant": "high",
+        },
       ],
       "model": "opencode/gpt-5.5",
       "variant": "high",
@@ -1055,6 +1059,10 @@ exports[`generateModelConfig fallback providers uses OpenCode Zen models when on
         {
           "model": "opencode/gpt-5.5",
           "variant": "medium",
+        },
+        {
+          "model": "opencode/deepseek-v4-pro",
+          "variant": "max",
         },
         {
           "model": "opencode/glm-5",
@@ -1255,6 +1263,10 @@ exports[`generateModelConfig fallback providers uses OpenCode Zen models with is
           "model": "opencode/claude-opus-4-7",
           "variant": "max",
         },
+        {
+          "model": "opencode/deepseek-v4-pro",
+          "variant": "high",
+        },
       ],
       "model": "opencode/gpt-5.5",
       "variant": "high",
@@ -1280,6 +1292,10 @@ exports[`generateModelConfig fallback providers uses OpenCode Zen models with is
         {
           "model": "opencode/gpt-5.5",
           "variant": "medium",
+        },
+        {
+          "model": "opencode/deepseek-v4-pro",
+          "variant": "max",
         },
         {
           "model": "opencode/glm-5",
@@ -2003,6 +2019,10 @@ exports[`generateModelConfig mixed provider scenarios uses Claude + OpenCode Zen
           "model": "opencode/claude-opus-4-7",
           "variant": "max",
         },
+        {
+          "model": "opencode/deepseek-v4-pro",
+          "variant": "high",
+        },
       ],
       "model": "opencode/gpt-5.5",
       "variant": "high",
@@ -2036,6 +2056,10 @@ exports[`generateModelConfig mixed provider scenarios uses Claude + OpenCode Zen
         {
           "model": "opencode/gpt-5.5",
           "variant": "medium",
+        },
+        {
+          "model": "opencode/deepseek-v4-pro",
+          "variant": "max",
         },
         {
           "model": "opencode/glm-5",
@@ -2823,6 +2847,10 @@ exports[`generateModelConfig mixed provider scenarios uses all fallback provider
           "model": "opencode/claude-opus-4-7",
           "variant": "max",
         },
+        {
+          "model": "opencode/deepseek-v4-pro",
+          "variant": "high",
+        },
       ],
       "model": "github-copilot/gpt-5.5",
       "variant": "high",
@@ -2867,6 +2895,10 @@ exports[`generateModelConfig mixed provider scenarios uses all fallback provider
         {
           "model": "opencode/gpt-5.5",
           "variant": "medium",
+        },
+        {
+          "model": "opencode/deepseek-v4-pro",
+          "variant": "max",
         },
         {
           "model": "zai-coding-plan/glm-5",
@@ -3279,6 +3311,10 @@ exports[`generateModelConfig mixed provider scenarios uses all providers togethe
           "model": "opencode/claude-opus-4-7",
           "variant": "max",
         },
+        {
+          "model": "opencode/deepseek-v4-pro",
+          "variant": "high",
+        },
       ],
       "model": "openai/gpt-5.5",
       "variant": "high",
@@ -3342,6 +3378,10 @@ exports[`generateModelConfig mixed provider scenarios uses all providers togethe
         {
           "model": "opencode/gpt-5.5",
           "variant": "medium",
+        },
+        {
+          "model": "opencode/deepseek-v4-pro",
+          "variant": "max",
         },
         {
           "model": "zai-coding-plan/glm-5",
@@ -3839,6 +3879,10 @@ exports[`generateModelConfig mixed provider scenarios uses all providers with is
           "model": "opencode/claude-opus-4-7",
           "variant": "max",
         },
+        {
+          "model": "opencode/deepseek-v4-pro",
+          "variant": "high",
+        },
       ],
       "model": "openai/gpt-5.5",
       "variant": "high",
@@ -3902,6 +3946,10 @@ exports[`generateModelConfig mixed provider scenarios uses all providers with is
         {
           "model": "opencode/gpt-5.5",
           "variant": "medium",
+        },
+        {
+          "model": "opencode/deepseek-v4-pro",
+          "variant": "max",
         },
         {
           "model": "zai-coding-plan/glm-5",
@@ -4312,6 +4360,10 @@ exports[`generateModelConfig Vercel AI Gateway provider uses vercel/ model strin
           "variant": "max",
         },
         {
+          "model": "vercel/deepseek-v4-pro",
+          "variant": "high",
+        },
+        {
           "model": "vercel/zai/glm-5.1",
         },
       ],
@@ -4345,6 +4397,10 @@ exports[`generateModelConfig Vercel AI Gateway provider uses vercel/ model strin
         {
           "model": "vercel/openai/gpt-5.5",
           "variant": "medium",
+        },
+        {
+          "model": "vercel/deepseek-v4-pro",
+          "variant": "max",
         },
         {
           "model": "vercel/zai/glm-5",
@@ -4623,6 +4679,10 @@ exports[`generateModelConfig Vercel AI Gateway provider uses vercel/ model strin
           "variant": "max",
         },
         {
+          "model": "vercel/deepseek-v4-pro",
+          "variant": "high",
+        },
+        {
           "model": "vercel/zai/glm-5.1",
         },
       ],
@@ -4656,6 +4716,10 @@ exports[`generateModelConfig Vercel AI Gateway provider uses vercel/ model strin
         {
           "model": "vercel/openai/gpt-5.5",
           "variant": "medium",
+        },
+        {
+          "model": "vercel/deepseek-v4-pro",
+          "variant": "max",
         },
         {
           "model": "vercel/zai/glm-5",

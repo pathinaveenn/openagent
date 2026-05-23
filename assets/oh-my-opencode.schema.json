@@ -54,7 +54,12 @@
           "git-master",
           "review-work",
           "ai-slop-remover",
-          "team-mode"
+          "team-mode",
+          "locale-aware-writing",
+          "official-document-writing",
+          "creative-writing",
+          "law-policy-writing",
+          "product-definition-writing"
         ]
       }
     },

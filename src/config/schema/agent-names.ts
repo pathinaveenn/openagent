@@ -23,6 +23,11 @@ export const BuiltinSkillNameSchema = z.enum([
   "review-work",
   "ai-slop-remover",
   "team-mode",
+  "locale-aware-writing",
+  "official-document-writing",
+  "creative-writing",
+  "law-policy-writing",
+  "product-definition-writing",
 ])
 
 export const OverridableAgentNameSchema = z.enum([

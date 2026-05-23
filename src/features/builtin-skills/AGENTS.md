@@ -1,4 +1,4 @@
-# src/features/builtin-skills/ — 10 Built-in Skill Files
+# src/features/builtin-skills/ — 15 Built-in Skill Files
 
 **Generated:** 2026-05-15
 
@@ -11,7 +11,7 @@ Skills shipped inside the plugin (always available, no install). Registered via 
 ```
 builtin-skills/
 ├── index.ts              # Barrel exports
-├── skills.ts             # createBuiltinSkills() factory — registers all 10 below
+├── skills.ts             # createBuiltinSkills() factory — registers all 15 below
 ├── types.ts              # BuiltinSkill interface
 ├── skills/
 │   ├── git-master.ts                  # 1111 LOC
@@ -43,6 +43,11 @@ builtin-skills/
 | `frontend-ui-ux` | 79 | — | Design-first UI development guidance |
 | `review-work` | ~500 | — | Post-implementation review orchestrator (5 parallel agents) |
 | `ai-slop-remover` | ~300 | — | Remove AI-generated code smells |
+| `locale-aware-writing` | ~30 | — | Match user language, register, locale, and document culture |
+| `official-document-writing` | ~30 | — | Formal reports, proposals, memos, statements, and correspondence |
+| `creative-writing` | ~30 | — | Fiction, essays, scripts, scenes, voice, pacing, and narrative prose |
+| `law-policy-writing` | ~35 | — | Public law, legal policy, legal philosophy, reform, and institutional analysis |
+| `product-definition-writing` | ~30 | — | PRDs, product briefs, requirements, user stories, flows, and acceptance criteria |
 | `team-mode` | — | — | **Conditional** — only loaded when `team_mode.enabled`; documents the 12 `team_*` tools and lifecycle |
 
 ## BROWSER VARIANT SELECTION

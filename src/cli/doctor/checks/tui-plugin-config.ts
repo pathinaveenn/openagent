@@ -94,25 +94,17 @@ export function detectServerPluginRegistration(): ServerPluginInfo {
 }
 
 export function detectTuiPluginRegistration(): TuiPluginInfo {
-  const configDir = getOpenCodeConfigDir({ binary: "opencode" })
-  const tuiJsonPath = join(configDir, "tui.json")
-  const tuiJsoncPath = join(configDir, "tui.jsonc")
-
-  // Check tui.jsonc first (supports comments), then tui.json
-  const existingPath = existsSync(tuiJsoncPath) ? tuiJsoncPath
-    : existsSync(tuiJsonPath) ? tuiJsonPath
-    : null
-
-  if (!existingPath) {
+  const tuiJsonPath = join(getOpenCodeConfigDir({ binary: "opencode" }), "tui.json")
+  if (!existsSync(tuiJsonPath)) {
     return { registered: false, configPath: tuiJsonPath, exists: false }
   }
 
   try {
-    const parsed = parseJsonc<TuiConfigShape>(readFileSync(existingPath, "utf-8"))
+    const parsed = parseJsonc<TuiConfigShape>(readFileSync(tuiJsonPath, "utf-8"))
     const plugins = parsed.plugin ?? []
-    return { registered: plugins.some(isTuiPluginEntry), configPath: existingPath, exists: true }
+    return { registered: plugins.some(isTuiPluginEntry), configPath: tuiJsonPath, exists: true }
   } catch {
-    return { registered: false, configPath: existingPath, exists: true }
+    return { registered: false, configPath: tuiJsonPath, exists: true }
   }
 }
 

@@ -3,6 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { shouldPreferBaseline, supportsAvx2 } from "./bin/baseline-detection.js";
 import { getPlatformPackageCandidates, getBinaryPath } from "./bin/platform.js";
 import { detectPlatformBinaryMismatch } from "./bin/version-mismatch.js";
 
@@ -120,10 +121,17 @@ function main() {
   }
 
   try {
+    // Mirror the wrapper's package-resolution logic so the version check
+    // inspects whichever binary the wrapper will actually execute. On x64
+    // hosts without AVX2 or with OH_MY_OPENCODE_FORCE_BASELINE=1 the wrapper
+    // prefers the baseline package; if we left preferBaseline unset here we
+    // would happily report a fresh AVX2 package while a stale baseline kept
+    // serving the startup banner (issue #3918's exact failure mode).
     const packageCandidates = getPlatformPackageCandidates({
       platform,
       arch,
       libcFamily,
+      preferBaseline: shouldPreferBaseline(supportsAvx2()),
       packageBaseName,
     });
 

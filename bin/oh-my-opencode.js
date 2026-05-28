@@ -5,6 +5,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { shouldPreferBaseline, supportsAvx2 } from "./baseline-detection.js";
 import { getPlatformPackageCandidates, getBinaryPath } from "./platform.js";
 
 const require = createRequire(import.meta.url);
@@ -25,39 +26,6 @@ function getLibcFamily() {
     // detect-libc not available
     return null;
   }
-}
-
-function supportsAvx2() {
-  if (process.arch !== "x64") {
-    return null;
-  }
-
-  if (process.env.OH_MY_OPENCODE_FORCE_BASELINE === "1") {
-    return false;
-  }
-
-  if (process.platform === "linux") {
-    try {
-      const cpuInfo = readFileSync("/proc/cpuinfo", "utf8").toLowerCase();
-      return cpuInfo.includes("avx2");
-    } catch {
-      return null;
-    }
-  }
-
-  if (process.platform === "darwin") {
-    const probe = spawnSync("sysctl", ["-n", "machdep.cpu.leaf7_features"], {
-      encoding: "utf8",
-    });
-
-    if (probe.error || probe.status !== 0) {
-      return null;
-    }
-
-    return probe.stdout.toUpperCase().includes("AVX2");
-  }
-
-  return null;
 }
 
 function getSignalExitCode(signal) {
@@ -84,15 +52,14 @@ function main() {
   const { platform, arch } = process;
   const libcFamily = getLibcFamily();
   const packageBaseName = getPackageBaseName();
-  const avx2Supported = supportsAvx2();
-  
+
   let packageCandidates;
   try {
     packageCandidates = getPlatformPackageCandidates({
       platform,
       arch,
       libcFamily,
-      preferBaseline: avx2Supported === false,
+      preferBaseline: shouldPreferBaseline(supportsAvx2()),
       packageBaseName,
     });
   } catch (error) {

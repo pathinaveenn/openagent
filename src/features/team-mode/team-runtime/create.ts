@@ -18,6 +18,7 @@ import { resolveMember } from "./resolve-member"
 import { shouldReuseCallerLeadSession } from "../resolve-caller-team-lead"
 import { sweepStaleTeamSessions } from "../team-layout-tmux/sweep-stale-team-sessions"
 import { registerTeamRunForSessionCleanup } from "./session-team-run-registry"
+import { assertNoUnresolvedTeamMembers } from "./unresolved-team-members"
 
 const SESSION_ID_POLL_MS = 25
 
@@ -180,7 +181,7 @@ export async function createTeamRun(
             if (resource.worktreePath) {
               await transitionRuntimeState(runtimeState.teamRunId, (currentState) => ({
                 ...currentState,
-                members: currentState.members.map((currentMember, currentIndex) => currentIndex === memberIndex
+                members: currentState.members.map((currentMember) => currentMember.name === member.name
                   ? { ...currentMember, worktreePath: resource.worktreePath }
                   : currentMember),
               }), config)
@@ -209,7 +210,7 @@ export async function createTeamRun(
               })
               runtimeState = await transitionRuntimeState(runtimeState.teamRunId, (currentState) => ({
                 ...currentState,
-                members: currentState.members.map((currentMember, currentIndex) => currentIndex === memberIndex
+                members: currentState.members.map((currentMember) => currentMember.name === member.name
                   ? { ...currentMember, sessionId, status: "running" }
                   : currentMember),
               }), config)
@@ -236,7 +237,7 @@ export async function createTeamRun(
             : undefined
           await transitionRuntimeState(runtimeState.teamRunId, (currentState) => ({
             ...currentState,
-            members: currentState.members.map((currentMember, currentIndex) => currentIndex === memberIndex
+            members: currentState.members.map((currentMember) => currentMember.name === member.name
               ? {
                   ...currentMember,
                   sessionId,
@@ -258,6 +259,7 @@ export async function createTeamRun(
     if (failure) throw failure
 
     const launchedRuntimeState = await loadRuntimeState(runtimeState.teamRunId, config)
+    assertNoUnresolvedTeamMembers(launchedRuntimeState.members)
     createdLayout = await activateTeamLayout(launchedRuntimeState, config, ctx.directory, tmuxMgr)
 
     return await transitionRuntimeState(runtimeState.teamRunId, (currentState) => ({ ...currentState, status: "active" }), config)

@@ -1,5 +1,6 @@
 import { tool, type ToolDefinition } from "@opencode-ai/plugin"
 import type { BackgroundTask } from "../../features/background-agent"
+import { TASK_DROPPED_REASON_DELEGATED_TO_PLAN } from "../../features/background-agent/constants"
 import { publishToolMetadata } from "../../features/tool-metadata-store"
 import { log } from "../../shared/logger"
 import type { BackgroundOutputArgs } from "./types"
@@ -8,7 +9,7 @@ import { BACKGROUND_OUTPUT_DESCRIPTION } from "./constants"
 import { delay } from "./delay"
 import { formatFullSession } from "./full-session-format"
 import { formatTaskResult } from "./task-result-format"
-import { formatTaskStatus } from "./task-status-format"
+import { formatTaskDroppedMessage, formatTaskStatus } from "./task-status-format"
 
 import { getAgentDisplayName } from "../../shared/agent-display-names"
 import { recordBackgroundOutputConsumption } from "../../shared/background-output-consumption"
@@ -188,6 +189,10 @@ export function createBackgroundOutput(manager: BackgroundOutputManager, client:
         if (resolvedTask.status === "completed") {
           recordBackgroundOutputConsumption(ctx.sessionID, ctx.messageID, resolvedTask.sessionId)
           return await formatTaskResult(resolvedTask, client)
+        }
+
+        if (resolvedTask.status === "cancelled" && resolvedTask.droppedReason === TASK_DROPPED_REASON_DELEGATED_TO_PLAN) {
+          return formatTaskDroppedMessage(resolvedTask)
         }
 
         if (resolvedTask.status === "error" || resolvedTask.status === "cancelled" || resolvedTask.status === "interrupt") {

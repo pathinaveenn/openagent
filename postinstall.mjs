@@ -3,7 +3,9 @@
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { shouldPreferBaseline, supportsAvx2 } from "./bin/baseline-detection.js";
 import { getPlatformPackageCandidates, getBinaryPath } from "./bin/platform.js";
+import { detectPlatformBinaryMismatch } from "./bin/version-mismatch.js";
 
 const require = createRequire(import.meta.url);
 
@@ -77,12 +79,31 @@ function getLibcFamily() {
   }
 }
 
-function getPackageBaseName() {
+function readMainPackageJson() {
   try {
-    const packageJson = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
-    return packageJson.name || "oh-my-opencode";
+    return JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
   } catch {
-    return "oh-my-opencode";
+    return null;
+  }
+}
+
+function getPackageBaseName() {
+  const packageJson = readMainPackageJson();
+  return packageJson?.name || "oh-my-opencode";
+}
+
+function getMainPackageVersion() {
+  const packageJson = readMainPackageJson();
+  return packageJson?.version ?? null;
+}
+
+function readPlatformPackageVersion(pkg) {
+  try {
+    const platformPackageJsonPath = require.resolve(`${pkg}/package.json`);
+    const packageJson = JSON.parse(readFileSync(platformPackageJsonPath, "utf8"));
+    return packageJson.version ?? null;
+  } catch {
+    return null;
   }
 }
 
@@ -100,10 +121,17 @@ function main() {
   }
 
   try {
+    // Mirror the wrapper's package-resolution logic so the version check
+    // inspects whichever binary the wrapper will actually execute. On x64
+    // hosts without AVX2 or with OH_MY_OPENCODE_FORCE_BASELINE=1 the wrapper
+    // prefers the baseline package; if we left preferBaseline unset here we
+    // would happily report a fresh AVX2 package while a stale baseline kept
+    // serving the startup banner (issue #3918's exact failure mode).
     const packageCandidates = getPlatformPackageCandidates({
       platform,
       arch,
       libcFamily,
+      preferBaseline: shouldPreferBaseline(supportsAvx2()),
       packageBaseName,
     });
 
@@ -120,6 +148,19 @@ function main() {
       throw new Error(
         `No platform binary package installed. Tried: ${packageCandidates.join(", ")}`
       );
+    }
+
+    const mismatch = detectPlatformBinaryMismatch({
+      mainVersion: getMainPackageVersion(),
+      platformVersion: readPlatformPackageVersion(resolvedPackage),
+      platformPackage: resolvedPackage,
+    });
+    if (mismatch) {
+      console.warn(`⚠ oh-my-opencode platform binary version mismatch detected`);
+      console.warn(`  ${packageBaseName}: ${mismatch.mainVersion}`);
+      console.warn(`  ${mismatch.platformPackage}: ${mismatch.platformVersion}`);
+      console.warn(`  The startup banner may show the stale version until the platform binary is updated.`);
+      console.warn(`  Fix: npm install -g ${packageBaseName}@${mismatch.mainVersion} ${mismatch.platformPackage}@${mismatch.mainVersion}`);
     }
 
     console.log(`✓ oh-my-opencode binary installed for ${platform}-${arch} (${resolvedPackage})`);

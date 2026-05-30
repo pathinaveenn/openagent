@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+import { __resetTimingConfig, __setTimingConfig } from "./timing"
+
 declare const require: (name: string) => any
-import { __setTimingConfig, __resetTimingConfig } from "./timing"
 
 function createMockCtx(aborted = false) {
   const controller = new AbortController()
@@ -684,4 +685,107 @@ describe("pollSyncSession", () => {
     })
   })
 
+  describe("direct child background task gating", () => {
+    const completeMessages = {
+      data: [
+        { info: { id: "msg_001", role: "user", time: { created: 1000 } } },
+        {
+          info: { id: "msg_002", role: "assistant", time: { created: 2000 }, finish: "stop" },
+          parts: [{ type: "text", text: "Done" }],
+        },
+      ],
+    }
+
+    test("defers completion while direct child background tasks are active, then completes once they finish", async () => {
+      // given: subagent turn looks terminal but it owns active child tasks for the first checks
+      const { pollSyncSession } = require("./sync-session-poller")
+      let activeChecks = 0
+      const mockClient = {
+        session: {
+          messages: async () => completeMessages,
+          status: async () => ({ data: { ses_test: { type: "idle" } } }),
+        },
+      }
+      // when: polling with children active for the first two checks
+      const result = await pollSyncSession(createMockCtx(), mockClient, {
+        sessionID: "ses_test",
+        agentToUse: "test-agent",
+        toastManager: null,
+        taskId: undefined,
+        childWakeGraceMs: 0,
+        hasActiveChildBackgroundTasks: () => {
+          activeChecks++
+          return activeChecks < 3
+        },
+      })
+      // then: it kept polling while children were active, then completed
+      expect(result).toBeNull()
+      expect(activeChecks).toBeGreaterThanOrEqual(3)
+    })
+
+    test("holds through the wake-pending window, then completes once the subagent emits a fresh synthesis turn", async () => {
+      // given: while the child runs the subagent's first turn is terminal; after the child clears the
+      // subagent is resumed by the parent-wake and emits a NEW terminal turn (the synthesis)
+      const { pollSyncSession } = require("./sync-session-poller")
+      let childCheck = 0
+      const synthesizedMessages = {
+        data: [
+          ...completeMessages.data,
+          { info: { id: "msg_003", role: "user", time: { created: 3000 } } },
+          {
+            info: { id: "msg_004", role: "assistant", time: { created: 4000 }, finish: "stop" },
+            parts: [{ type: "text", text: "Synthesized" }],
+          },
+        ],
+      }
+      const mockClient = {
+        session: {
+          // child is active only on the first check; the fresh turn appears once it has cleared
+          messages: async () => (childCheck > 1 ? synthesizedMessages : completeMessages),
+          status: async () => ({ data: { ses_test: { type: "idle" } } }),
+        },
+      }
+      // when: a large grace ensures completion is driven by the fresh turn, not by grace expiry
+      const result = await pollSyncSession(createMockCtx(), mockClient, {
+        sessionID: "ses_test",
+        agentToUse: "test-agent",
+        toastManager: null,
+        taskId: undefined,
+        childWakeGraceMs: 10_000,
+        hasActiveChildBackgroundTasks: () => {
+          childCheck++
+          return childCheck === 1
+        },
+      })
+      // then: it did not return the pre-synthesis turn and completed on the fresh one
+      expect(result).toBeNull()
+      expect(childCheck).toBeGreaterThanOrEqual(3)
+    })
+
+    test("completes after the grace window when the parent-wake never resumes the subagent", async () => {
+      // given: child clears but the subagent never resumes (session stays idle)
+      const { pollSyncSession } = require("./sync-session-poller")
+      let childCheck = 0
+      const mockClient = {
+        session: {
+          messages: async () => completeMessages,
+          status: async () => ({ data: { ses_test: { type: "idle" } } }),
+        },
+      }
+      // when: bounded by a short grace window
+      const result = await pollSyncSession(createMockCtx(), mockClient, {
+        sessionID: "ses_test",
+        agentToUse: "test-agent",
+        toastManager: null,
+        taskId: undefined,
+        childWakeGraceMs: 30,
+        hasActiveChildBackgroundTasks: () => {
+          childCheck++
+          return childCheck === 1
+        },
+      })
+      // then: it still completes rather than blocking indefinitely
+      expect(result).toBeNull()
+    })
+  })
 })

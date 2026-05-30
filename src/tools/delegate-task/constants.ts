@@ -25,6 +25,8 @@ MANDATORY CONTEXT GATHERING PROTOCOL:
    - call_omo_agent(description="Explore codebase patterns", subagent_type="explore", run_in_background=true, prompt="<search for relevant patterns, files, and implementations in the codebase related to user's request>")
    - call_omo_agent(description="Research documentation", subagent_type="librarian", run_in_background=true, prompt="<search for external documentation, examples, and best practices related to user's request>")
 
+   You MUST WAIT for these background agents to finish and collect their results with background_output before proceeding. Do NOT produce a plan or any conclusion from your own knowledge while they are still running — end your turn and wait for the completion system-reminder, then read each result via background_output. The plan MUST be grounded in the explore/librarian findings, not assumptions.
+
 2. After gathering context, ALWAYS present:
    - **User Request Summary**: Concise restatement of what the user is asking for
    - **Uncertainties**: List of unclear points, ambiguities, or assumptions you're making

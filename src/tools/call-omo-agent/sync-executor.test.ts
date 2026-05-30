@@ -34,6 +34,7 @@ type Dependencies = {
   processMessages: ReturnType<typeof mock>
   setSessionFallbackChain: ReturnType<typeof mock>
   clearSessionFallbackChain: ReturnType<typeof mock>
+  hasActiveChildBackgroundTasks?: (sessionID: string) => boolean
 }
 
 async function importExecuteSync(): Promise<ExecuteSync> {
@@ -235,7 +236,8 @@ describe("executeSync", () => {
     expect(deps.waitForCompletion).toHaveBeenCalledWith(
       "ses-test-456",
       toolContext,
-      expect.objectContaining({ client: expect.anything() })
+      expect.objectContaining({ client: expect.anything() }),
+      deps.hasActiveChildBackgroundTasks
     )
   })
 
@@ -510,6 +512,7 @@ describe("executeSync", () => {
       "ses-ambiguous-prompt",
       toolContext,
       expect.objectContaining({ client: expect.anything() }),
+      deps.hasActiveChildBackgroundTasks,
     )
     expect(deps.processMessages).toHaveBeenCalledTimes(1)
   })

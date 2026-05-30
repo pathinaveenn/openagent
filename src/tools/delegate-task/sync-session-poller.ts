@@ -3,6 +3,11 @@ import type { SessionMessage } from "./executor-types"
 import { getDefaultSyncPollTimeoutMs, getTimingConfig } from "./timing"
 import { log } from "../../shared/logger"
 import { normalizeSDKResponse } from "../../shared"
+import {
+  CHILD_WAKE_GRACE_MS,
+  createChildTaskDeferralState,
+  shouldDeferForChildTasks,
+} from "../../shared/child-task-deferral"
 import { extractErrorMessage } from "../../features/background-agent/error-classifier"
 
 const NON_TERMINAL_FINISH_REASONS = new Set(["tool-calls", "unknown"])
@@ -82,6 +87,8 @@ export async function pollSyncSession(
     taskId: string | undefined
     anchorMessageCount?: number
     maxAssistantTurns?: number
+    hasActiveChildBackgroundTasks?: (sessionID: string) => boolean
+    childWakeGraceMs?: number
   },
   timeoutMs?: number
 ): Promise<string | null> {
@@ -94,6 +101,15 @@ export async function pollSyncSession(
   let timedOut = false
   let assistantTurnCount = 0
   let lastSeenAssistantId: string | undefined
+  const childWakeGraceMs = input.childWakeGraceMs ?? CHILD_WAKE_GRACE_MS
+  const childTaskDeferral = createChildTaskDeferralState()
+  const deferForChildTasks = (currentAssistantId: string | undefined): boolean =>
+    shouldDeferForChildTasks(childTaskDeferral, {
+      sessionID: input.sessionID,
+      currentAssistantId,
+      hasActiveChildBackgroundTasks: input.hasActiveChildBackgroundTasks,
+      graceMs: childWakeGraceMs,
+    })
 
   log("[task] Starting poll loop", { sessionID: input.sessionID, agentToUse: input.agentToUse, maxTurns })
 
@@ -186,6 +202,11 @@ export async function pollSyncSession(
     }
 
     if (isSessionComplete(messages)) {
+      const currentAssistantId = [...messages].reverse().find((m) => m.info?.role === "assistant")?.info?.id
+      if (deferForChildTasks(currentAssistantId)) {
+        inactiveStart = Date.now()
+        continue
+      }
       log("[task] Poll complete - terminal finish detected", { sessionID: input.sessionID, pollCount })
       break
     }
@@ -218,6 +239,10 @@ export async function pollSyncSession(
     })
 
     if (!lastAssistant?.info?.finish && hasAssistantText) {
+      if (deferForChildTasks(lastAssistant?.info?.id)) {
+        inactiveStart = Date.now()
+        continue
+      }
       log("[task] Poll complete - assistant text detected (fallback)", {
         sessionID: input.sessionID,
         pollCount,

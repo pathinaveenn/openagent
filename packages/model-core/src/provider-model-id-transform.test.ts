@@ -44,4 +44,28 @@ describe("provider model ID transforms", () => {
 			expect(displayResult).toBe(apiResult)
 		}
 	})
+
+	test("normalizes MiniMax M2.5 casing for direct MiniMax-compatible providers", () => {
+		// #given direct MiniMax-compatible providers
+		const scenarios = [
+			{ provider: "minimax", model: "minimax-m2.5" },
+			{ provider: "bailian-coding-plan", model: "MiniMax-M2.5" },
+		] as const
+
+		for (const scenario of scenarios) {
+			// #when both transform variants are called
+			const apiResult = transformModelForProvider(
+				scenario.provider,
+				scenario.model,
+			)
+			const displayResult = transformModelForProviderDisplay(
+				scenario.provider,
+				scenario.model,
+			)
+
+			// #then provider-specific casing is stable for config and runtime use
+			expect(apiResult).toBe("MiniMax-M2.5")
+			expect(displayResult).toBe("MiniMax-M2.5")
+		}
+	})
 })

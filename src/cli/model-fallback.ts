@@ -106,6 +106,8 @@ export function generateModelConfig(config: InstallConfig): GeneratedOmoConfig {
     avail.zai ||
     avail.kimiForCoding ||
     avail.opencodeGo ||
+    avail.bailianCodingPlan ||
+    avail.minimax ||
     avail.vercelAiGateway
   if (!hasAnyProvider) {
     return {
@@ -133,6 +135,10 @@ export function generateModelConfig(config: InstallConfig): GeneratedOmoConfig {
         agentConfig = { model: "opencode-go/qwen3.5-plus" }
       } else if (avail.zai) {
         agentConfig = { model: ZAI_MODEL }
+      } else if (avail.bailianCodingPlan) {
+        agentConfig = { model: "bailian-coding-plan/qwen3.5-plus" }
+      } else if (avail.minimax) {
+        agentConfig = { model: "minimax/MiniMax-M2.5" }
       } else if (avail.vercelAiGateway) {
         agentConfig = { model: "vercel/minimax/minimax-m2.7" }
       }
@@ -152,8 +158,12 @@ export function generateModelConfig(config: InstallConfig): GeneratedOmoConfig {
         agentConfig = { model: "opencode/claude-haiku-4-5" }
       } else if (avail.opencodeGo) {
         agentConfig = { model: "opencode-go/qwen3.5-plus" }
+      } else if (avail.bailianCodingPlan) {
+        agentConfig = { model: "bailian-coding-plan/qwen3.5-plus" }
       } else if (avail.copilot) {
         agentConfig = { model: "github-copilot/gpt-5-mini" }
+      } else if (avail.minimax) {
+        agentConfig = { model: "minimax/MiniMax-M2.5" }
       } else if (avail.vercelAiGateway) {
         agentConfig = { model: "vercel/minimax/minimax-m2.7-highspeed" }
       } else {

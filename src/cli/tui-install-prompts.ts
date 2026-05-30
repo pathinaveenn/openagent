@@ -97,7 +97,7 @@ export async function promptInstallConfig(detected: DetectedConfig): Promise<Ins
       { value: "yes", label: "Yes", hint: "Kimi K2.5 for Sisyphus/Prometheus fallback" },
     ],
     initialValue: initial.kimiForCoding,
-})
+  })
   if (!kimiForCoding) return null
 
   const opencodeGo = await selectOrCancel({
@@ -109,6 +109,26 @@ export async function promptInstallConfig(detected: DetectedConfig): Promise<Ins
     initialValue: initial.opencodeGo,
   })
   if (!opencodeGo) return null
+
+  const bailianCodingPlan = await selectOrCancel({
+    message: "Do you have a Bailian Coding Plan subscription?",
+    options: [
+      { value: "no", label: "No", hint: "Will use other configured providers" },
+      { value: "yes", label: "Yes", hint: "Qwen, GLM, Kimi, and MiniMax fallback route" },
+    ],
+    initialValue: initial.bailianCodingPlan,
+  })
+  if (!bailianCodingPlan) return null
+
+  const minimax = await selectOrCancel({
+    message: "Do you have MiniMax API access?",
+    options: [
+      { value: "no", label: "No", hint: "Will use other configured providers" },
+      { value: "yes", label: "Yes", hint: "Utility-agent fallback route" },
+    ],
+    initialValue: initial.minimax,
+  })
+  if (!minimax) return null
 
   const vercelAiGateway = await selectOrCancel({
     message: "Do you have a Vercel AI Gateway API key?",
@@ -130,6 +150,8 @@ export async function promptInstallConfig(detected: DetectedConfig): Promise<Ins
     hasZaiCodingPlan: zaiCodingPlan === "yes",
     hasKimiForCoding: kimiForCoding === "yes",
     hasOpencodeGo: opencodeGo === "yes",
+    hasBailianCodingPlan: bailianCodingPlan === "yes",
+    hasMinimax: minimax === "yes",
     hasVercelAiGateway: vercelAiGateway === "yes",
   }
 }

@@ -77,7 +77,19 @@ export async function runTuiInstaller(args: InstallArgs, version: string): Promi
     )
   }
 
-  if (!config.hasClaude && !config.hasOpenAI && !config.hasGemini && !config.hasCopilot && !config.hasOpencodeZen && !config.hasVercelAiGateway) {
+  if (
+    !config.hasClaude &&
+    !config.hasOpenAI &&
+    !config.hasGemini &&
+    !config.hasCopilot &&
+    !config.hasOpencodeZen &&
+    !config.hasOpencodeGo &&
+    !config.hasBailianCodingPlan &&
+    !config.hasMinimax &&
+    !config.hasKimiForCoding &&
+    !config.hasZaiCodingPlan &&
+    !config.hasVercelAiGateway
+  ) {
     p.log.warn("No model providers configured. Using opencode/big-pickle as fallback.")
   }
 
@@ -102,11 +114,30 @@ export async function runTuiInstaller(args: InstallArgs, version: string): Promi
 
   p.outro(color.green("oMoMoMoMo... Enjoy!"))
 
-  if ((config.hasClaude || config.hasGemini || config.hasCopilot) && !args.skipAuth) {
+  if (
+    (
+      config.hasClaude ||
+      config.hasGemini ||
+      config.hasCopilot ||
+      config.hasOpencodeGo ||
+      config.hasBailianCodingPlan ||
+      config.hasMinimax ||
+      config.hasKimiForCoding ||
+      config.hasZaiCodingPlan ||
+      config.hasVercelAiGateway
+    ) &&
+    !args.skipAuth
+  ) {
     const providers: string[] = []
     if (config.hasClaude) providers.push(`Anthropic ${color.gray("→ Claude Pro/Max")}`)
     if (config.hasGemini) providers.push(`Google ${color.gray("→ Gemini")}`)
     if (config.hasCopilot) providers.push(`GitHub ${color.gray("→ Copilot")}`)
+    if (config.hasOpencodeGo) providers.push(`OpenCode Go ${color.gray("→ opencode-go")}`)
+    if (config.hasBailianCodingPlan) providers.push(`Bailian Coding Plan ${color.gray("→ bailian-coding-plan")}`)
+    if (config.hasMinimax) providers.push(`MiniMax ${color.gray("→ minimax")}`)
+    if (config.hasKimiForCoding) providers.push(`Kimi For Coding ${color.gray("→ kimi-for-coding")}`)
+    if (config.hasZaiCodingPlan) providers.push(`Z.ai Coding Plan ${color.gray("→ zai-coding-plan")}`)
+    if (config.hasVercelAiGateway) providers.push(`Vercel AI Gateway ${color.gray("→ vercel")}`)
 
     console.log()
     console.log(color.bold("Authenticate Your Providers"))

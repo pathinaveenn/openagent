@@ -72,7 +72,7 @@ describe("AGENT_MODEL_REQUIREMENTS", () => {
     // then - fallbackChain exists with openai/gpt-5.4-mini-fast as first entry
     expect(librarian).toBeDefined()
     expect(librarian.fallbackChain).toBeArray()
-    expect(librarian.fallbackChain).toHaveLength(6)
+    expect(librarian.fallbackChain).toHaveLength(7)
 
     const primary = librarian.fallbackChain[0]
     expect(primary.providers).toEqual(["openai"])
@@ -90,11 +90,15 @@ describe("AGENT_MODEL_REQUIREMENTS", () => {
     expect(quaternary.providers).toContain("opencode-go")
     expect(quaternary.model).toBe("minimax-m2.7")
 
-    const quinary = librarian.fallbackChain[4]
+    const minimaxDirect = librarian.fallbackChain[4]
+    expect(minimaxDirect.providers).toEqual(["bailian-coding-plan", "minimax"])
+    expect(minimaxDirect.model).toBe("minimax-m2.5")
+
+    const quinary = librarian.fallbackChain[5]
     expect(quinary.providers).toContain("anthropic")
     expect(quinary.model).toBe("claude-haiku-4-5")
 
-    const sixth = librarian.fallbackChain[5]
+    const sixth = librarian.fallbackChain[6]
     expect(sixth.providers).toContain("openai")
     expect(sixth.model).toBe("gpt-5.4-nano")
   })
@@ -106,7 +110,7 @@ describe("AGENT_MODEL_REQUIREMENTS", () => {
     // when - accessing explore requirement
     expect(explore).toBeDefined()
     expect(explore.fallbackChain).toBeArray()
-    expect(explore.fallbackChain).toHaveLength(6)
+    expect(explore.fallbackChain).toHaveLength(7)
 
     const primary = explore.fallbackChain[0]
     expect(primary.providers).toEqual(["openai"])
@@ -124,11 +128,15 @@ describe("AGENT_MODEL_REQUIREMENTS", () => {
     expect(quaternary.providers).toContain("opencode-go")
     expect(quaternary.model).toBe("minimax-m2.7")
 
-    const quinary = explore.fallbackChain[4]
+    const minimaxDirect = explore.fallbackChain[4]
+    expect(minimaxDirect.providers).toEqual(["bailian-coding-plan", "minimax"])
+    expect(minimaxDirect.model).toBe("minimax-m2.5")
+
+    const quinary = explore.fallbackChain[5]
     expect(quinary.providers).toContain("anthropic")
     expect(quinary.model).toBe("claude-haiku-4-5")
 
-    const sixth = explore.fallbackChain[5]
+    const sixth = explore.fallbackChain[6]
     expect(sixth.providers).toContain("openai")
     expect(sixth.model).toBe("gpt-5.4-nano")
   })
@@ -227,7 +235,7 @@ describe("AGENT_MODEL_REQUIREMENTS", () => {
     // then - fallbackChain exists with claude-sonnet-4-6 as first entry
     expect(atlas).toBeDefined()
     expect(atlas.fallbackChain).toBeArray()
-    expect(atlas.fallbackChain).toHaveLength(4)
+    expect(atlas.fallbackChain).toHaveLength(5)
 
     const primary = atlas.fallbackChain[0]
     expect(primary.model).toBe("claude-sonnet-4-6")
@@ -247,6 +255,10 @@ describe("AGENT_MODEL_REQUIREMENTS", () => {
     const quaternary = atlas.fallbackChain[3]
     expect(quaternary.model).toBe("minimax-m2.7")
     expect(quaternary.providers[0]).toBe("opencode-go")
+
+    const directMinimax = atlas.fallbackChain[4]
+    expect(directMinimax.model).toBe("minimax-m2.5")
+    expect(directMinimax.providers).toEqual(["bailian-coding-plan", "minimax"])
   })
 
   test("sisyphus-junior has an OpenAI fallback and minimax before big-pickle", () => {
@@ -460,10 +472,10 @@ describe("CATEGORY_MODEL_REQUIREMENTS", () => {
     const writing = CATEGORY_MODEL_REQUIREMENTS["writing"]
 
     // when - accessing writing requirement
-    // then - fallbackChain: gemini-3-flash -> kimi-k2.5 -> claude-sonnet-4-6 -> minimax-m2.7
+    // then - fallbackChain: gemini-3-flash -> kimi-k2.6 -> claude-sonnet-4-6 -> minimax-m2.7 -> minimax-m2.5
     expect(writing).toBeDefined()
     expect(writing.fallbackChain).toBeArray()
-    expect(writing.fallbackChain).toHaveLength(4)
+    expect(writing.fallbackChain).toHaveLength(5)
 
     const primary = writing.fallbackChain[0]
     expect(primary.model).toBe("gemini-3-flash")
@@ -480,6 +492,10 @@ describe("CATEGORY_MODEL_REQUIREMENTS", () => {
     const fourth = writing.fallbackChain[3]
     expect(fourth.model).toBe("minimax-m2.7")
     expect(fourth.providers[0]).toBe("opencode-go")
+
+    const fifth = writing.fallbackChain[4]
+    expect(fifth.model).toBe("minimax-m2.5")
+    expect(fifth.providers).toEqual(["bailian-coding-plan", "minimax"])
   })
 
   test("all 8 categories have valid fallbackChain arrays", () => {

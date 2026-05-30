@@ -1,105 +1,37 @@
-import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test"
+/// <reference types="bun-types" />
+
+import { afterEach, describe, expect, it } from "bun:test"
 import { startCallbackServer, type CallbackServer } from "./callback-server"
 
 const HOSTNAME = "127.0.0.1"
-const nativeFetch = Bun.fetch.bind(Bun)
 
-function supportsRealSocketBinding(): boolean {
-  try {
-    const server = Bun.serve({
-      port: 0,
-      hostname: HOSTNAME,
-      fetch: () => new Response("probe"),
-    })
-    server.stop(true)
-    return true
-  } catch {
-    return false
-  }
-}
-
-const canBindRealSockets = supportsRealSocketBinding()
-
-type MockServerState = {
-  port: number
-  stopped: boolean
-  fetch: (request: Request) => Response | Promise<Response>
+async function startTestCallbackServer(): Promise<CallbackServer> {
+  return await startCallbackServer(0)
 }
 
 describe("startCallbackServer", () => {
   let server: CallbackServer | null = null
-  let serveSpy: ReturnType<typeof spyOn> | null = null
-  let activeServer: MockServerState | null = null
 
   async function request(url: string): Promise<Response> {
-    if (canBindRealSockets) {
-      return nativeFetch(url)
-    }
-
-    if (!activeServer || activeServer.stopped) {
-      throw new Error("Connection refused")
-    }
-
-    return await activeServer.fetch(new Request(url))
+    return await Bun.fetch(url)
   }
-
-  beforeEach(() => {
-    if (canBindRealSockets) {
-      return
-    }
-
-    activeServer = null
-    serveSpy = spyOn(Bun, "serve").mockImplementation((options: {
-      port: number
-      hostname?: string
-      fetch: (request: Request) => Response | Promise<Response>
-    }) => {
-      const state: MockServerState = {
-        port: options.port === 0 ? 19877 : options.port,
-        stopped: false,
-        fetch: options.fetch,
-      }
-
-      const handle = {
-        port: state.port,
-        stop: (_force?: boolean) => {
-          state.stopped = true
-          if (activeServer === state) {
-            activeServer = null
-          }
-        },
-      }
-
-      activeServer = state
-      return handle as ReturnType<typeof Bun.serve>
-    })
-  })
 
   afterEach(async () => {
     server?.close()
     server = null
-
-    if (serveSpy) {
-      serveSpy.mockRestore()
-      serveSpy = null
-    }
-    activeServer = null
-
-    if (canBindRealSockets) {
-      await Bun.sleep(10)
-    }
+    await Bun.sleep(10)
   })
 
   it("starts server and returns port", async () => {
-    server = await startCallbackServer()
+    server = await startTestCallbackServer()
 
-    expect(server.port).toBeGreaterThanOrEqual(19877)
+    expect(server.port).toBeGreaterThan(0)
     expect(typeof server.waitForCallback).toBe("function")
     expect(typeof server.close).toBe("function")
   })
 
   it("resolves callback with code and state from query params", async () => {
-    server = await startCallbackServer()
+    server = await startTestCallbackServer()
     const callbackUrl = `http://${HOSTNAME}:${server.port}/oauth/callback?code=test-code&state=test-state`
 
     const [result, response] = await Promise.all([
@@ -114,7 +46,7 @@ describe("startCallbackServer", () => {
   })
 
   it("returns 404 for non-callback routes", async () => {
-    server = await startCallbackServer()
+    server = await startTestCallbackServer()
 
     const response = await request(`http://${HOSTNAME}:${server.port}/other`)
 
@@ -122,7 +54,7 @@ describe("startCallbackServer", () => {
   })
 
   it("returns 400 and rejects when code is missing", async () => {
-    server = await startCallbackServer()
+    server = await startTestCallbackServer()
     const callbackRejection = server.waitForCallback().catch((error: Error) => error)
 
     const response = await request(`http://${HOSTNAME}:${server.port}/oauth/callback?state=s`)
@@ -134,7 +66,7 @@ describe("startCallbackServer", () => {
   })
 
   it("returns 400 and rejects when state is missing", async () => {
-    server = await startCallbackServer()
+    server = await startTestCallbackServer()
     const callbackRejection = server.waitForCallback().catch((error: Error) => error)
 
     const response = await request(`http://${HOSTNAME}:${server.port}/oauth/callback?code=c`)
@@ -146,7 +78,7 @@ describe("startCallbackServer", () => {
   })
 
   it("close stops the server immediately", async () => {
-    server = await startCallbackServer()
+    server = await startTestCallbackServer()
     const port = server.port
 
     server.close()

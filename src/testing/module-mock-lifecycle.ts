@@ -1,5 +1,10 @@
 import { createRequire } from "node:module"
-import { pathToFileURL } from "node:url"
+import { fileURLToPath } from "node:url"
+import {
+  defaultGetCallerStack,
+  resolveCallerUrlFromStack,
+} from "./module-mock-stack"
+import { createRestoreExports } from "./module-mock-restore-exports"
 
 type MockModuleFactory = () => Record<string, unknown>
 
@@ -13,75 +18,59 @@ type ModuleLoadResult =
   | { ok: false; error: Error }
 
 type ModuleSnapshot = {
-  restoreSpecifier: string
+  mockFactory: MockModuleFactory
+  restoreSpecifiers: Set<string>
+  restoreFactory: MockModuleFactory
+}
+
+type PersistentModuleSnapshot = {
+  originalSpecifier: string
+  reappliedDuringActiveRestore: boolean
+  restoreSpecifiers: Set<string>
   restoreFactory: MockModuleFactory
 }
 
 type ModuleMockLifecycleOptions = {
+  getCallerStack?: () => string
   getCallerUrl?: () => string
+  trackOnlyDuringActiveTest?: boolean
+  isPersistentModuleMockOwner?: (callerUrl: string) => boolean
   resolveSpecifier?: (specifier: string, callerUrl: string) => string
   loadOriginalModule?: (specifier: string, callerUrl: string) => ModuleLoadResult
 }
 
+let originalLoadNonce = 0
+
 function toError(error: unknown): Error {
-  if (error instanceof Error) {
-    return error
-  }
-
-  return new Error(String(error))
+  return error instanceof Error ? error : new Error(String(error))
 }
 
-function cloneModuleExports(moduleValue: unknown): Record<string, unknown> {
-  if (typeof moduleValue === "function") {
-    const functionExports = Object.assign({}, moduleValue)
-    return {
-      ...functionExports,
-      default: moduleValue,
-    }
-  }
-
-  if (moduleValue && typeof moduleValue === "object") {
-    return { ...(moduleValue as Record<string, unknown>) }
-  }
-
-  return { default: moduleValue }
+function resolveWithBun(specifier: string, callerUrl: string): string {
+  const callerDirectory = fileURLToPath(new URL(".", callerUrl))
+  return Bun.resolveSync(specifier, callerDirectory)
 }
 
-function normalizeStackPath(rawPath: string): string {
-  if (rawPath.startsWith("file://")) {
-    return rawPath
-  }
-
-  return pathToFileURL(rawPath).href
-}
-
-function defaultGetCallerUrl(): string {
-  const stack = new Error().stack ?? ""
-  const lines = stack.split("\n")
-
-  for (const line of lines) {
-    const match = line.match(/(?:\()?(file:\/\/[^\s)]+|\/[^\s):]+):(\d+):(\d+)/)
-    const candidatePath = match?.[1]
-    if (!candidatePath) {
-      continue
-    }
-
-    if (
-      candidatePath.includes("/test-setup.ts") ||
-      candidatePath.includes("/src/testing/module-mock-lifecycle.ts")
-    ) {
-      continue
-    }
-
-    return normalizeStackPath(candidatePath)
-  }
-
-  return import.meta.url
+function isSchemeSpecifier(specifier: string): boolean {
+  return /^[a-zA-Z][a-zA-Z\d+.-]*:/.test(specifier)
 }
 
 function defaultResolveSpecifier(specifier: string, callerUrl: string): string {
   try {
-    return import.meta.resolve(specifier, callerUrl)
+    return resolveWithBun(specifier, callerUrl)
+  } catch {
+    return specifier
+  }
+}
+
+function createOriginalLoadSpecifier(specifier: string, callerUrl: string): string {
+  try {
+    const resolved = resolveWithBun(specifier, callerUrl)
+    if (isSchemeSpecifier(resolved)) {
+      return specifier
+    }
+
+    originalLoadNonce += 1
+    return `${resolved}?omo_original=${originalLoadNonce}`
   } catch {
     return specifier
   }
@@ -90,44 +79,260 @@ function defaultResolveSpecifier(specifier: string, callerUrl: string): string {
 function defaultLoadOriginalModule(specifier: string, callerUrl: string): ModuleLoadResult {
   try {
     const require = createRequire(callerUrl)
-    return { ok: true, value: require(specifier) }
+    return { ok: true, value: require(createOriginalLoadSpecifier(specifier, callerUrl)) }
   } catch (error) {
     return { ok: false, error: toError(error) }
   }
 }
 
+function defaultIsPersistentModuleMockOwner(_callerUrl: string): boolean {
+  return true
+}
+
 export function installModuleMockLifecycle(
   mockApi: MockApi,
   options: ModuleMockLifecycleOptions = {},
-): { restoreModuleMocks: () => void } {
-  const snapshots = new Map<string, ModuleSnapshot>()
+): {
+  beginTestMockTracking: () => void
+  endTestMockTracking: () => void
+  restoreModuleMocks: () => void
+} {
+  const snapshotsByOwner = new Map<string, Map<string, ModuleSnapshot>>()
+  const persistentSnapshots = new Map<string, Map<string, PersistentModuleSnapshot>>()
+  let lastRestoredSnapshots: ModuleSnapshot[] = []
+  let lastRestoredSnapshotOwnerUrl: string | null = null
+  let isActiveTest = !options.trackOnlyDuringActiveTest
+  let hasStartedTest = false
+  let activeTestOwnerUrl: string | null = null
+  let lastActiveTestOwnerUrl: string | null = null
   const delegateModule = mockApi.module.bind(mockApi)
   const delegateRestore = mockApi.restore.bind(mockApi)
-  const getCallerUrl = options.getCallerUrl ?? defaultGetCallerUrl
+  const getCallerStack = options.getCallerStack ?? defaultGetCallerStack
   const resolveSpecifier = options.resolveSpecifier ?? defaultResolveSpecifier
   const loadOriginalModule = options.loadOriginalModule ?? defaultLoadOriginalModule
+  const isPersistentModuleMockOwner = options.isPersistentModuleMockOwner ?? defaultIsPersistentModuleMockOwner
 
-  function restoreModuleMocks(): void {
-    for (const snapshot of snapshots.values()) {
-      delegateModule(snapshot.restoreSpecifier, snapshot.restoreFactory)
+  function getCallerUrl(callerStack: string): string {
+    return options.getCallerUrl?.() ?? resolveCallerUrlFromStack(callerStack)
+  }
+
+  function hasActiveModuleMockOwner(ownerUrl: string): boolean {
+    return snapshotsByOwner.has(ownerUrl)
+  }
+
+  function stackReferencesOwnerUrl(stack: string, ownerUrl: string): boolean {
+    if (stack.includes(ownerUrl)) {
+      return true
     }
 
-    snapshots.clear()
+    if (!ownerUrl.startsWith("file://")) {
+      return false
+    }
+
+    if (!URL.canParse(ownerUrl)) {
+      return false
+    }
+
+    return stack.includes(fileURLToPath(ownerUrl))
+  }
+
+  function isParallelOwnerCall(callerStack: string, callerUrl: string): boolean {
+    return (
+      isActiveTest &&
+      options.trackOnlyDuringActiveTest === true &&
+      activeTestOwnerUrl !== null &&
+      callerUrl !== activeTestOwnerUrl &&
+      !stackReferencesOwnerUrl(callerStack, activeTestOwnerUrl)
+    )
+  }
+
+  function resolveActiveRestoreOwner(callerUrl: string): string | null {
+    if (hasActiveModuleMockOwner(callerUrl)) {
+      return callerUrl
+    }
+
+    if (activeTestOwnerUrl && hasActiveModuleMockOwner(activeTestOwnerUrl)) {
+      return activeTestOwnerUrl
+    }
+
+    return options.trackOnlyDuringActiveTest === true ? callerUrl : null
+  }
+
+  function restoreModuleMocksForRestoreCall(callerUrl: string, restoreOwnerUrl: string | null = callerUrl): void {
+    const callerSnapshots = restoreOwnerUrl ? snapshotsByOwner.get(restoreOwnerUrl) : undefined
+    const snapshotsToRestore =
+      restoreOwnerUrl === null && snapshotsByOwner.size > 0
+        ? Array.from(snapshotsByOwner.values()).flatMap((snapshots) => Array.from(snapshots.values()))
+        : callerSnapshots && callerSnapshots.size > 0
+        ? Array.from(callerSnapshots.values())
+        : callerUrl === lastRestoredSnapshotOwnerUrl
+          ? lastRestoredSnapshots
+          : []
+
+    for (const snapshot of snapshotsToRestore) {
+      for (const restoreSpecifier of snapshot.restoreSpecifiers) {
+        delegateModule(restoreSpecifier, snapshot.restoreFactory)
+      }
+    }
+
+    if (restoreOwnerUrl === null && snapshotsByOwner.size > 0) {
+      lastRestoredSnapshots = snapshotsToRestore
+      lastRestoredSnapshotOwnerUrl = callerUrl
+      snapshotsByOwner.clear()
+    } else if (callerSnapshots && callerSnapshots.size > 0 && restoreOwnerUrl) {
+      lastRestoredSnapshots = snapshotsToRestore
+      lastRestoredSnapshotOwnerUrl = callerUrl
+      snapshotsByOwner.delete(restoreOwnerUrl)
+    }
+
+    for (const [ownerUrl, snapshots] of snapshotsByOwner) {
+      if (restoreOwnerUrl === null || ownerUrl === restoreOwnerUrl) {
+        continue
+      }
+
+      for (const snapshot of snapshots.values()) {
+        for (const restoreSpecifier of snapshot.restoreSpecifiers) {
+          delegateModule(restoreSpecifier, snapshot.mockFactory)
+        }
+      }
+    }
+  }
+
+  function restorePersistentModuleMocksForRestoreCall(markReapplied: boolean): void {
+    for (const snapshotsByOwner of persistentSnapshots.values()) {
+      for (const snapshot of snapshotsByOwner.values()) {
+        if (markReapplied) {
+          snapshot.reappliedDuringActiveRestore = true
+        }
+        for (const restoreSpecifier of snapshot.restoreSpecifiers) {
+          delegateModule(restoreSpecifier, snapshot.restoreFactory)
+        }
+      }
+    }
+  }
+
+  function restorePersistentOriginals(snapshot: PersistentModuleSnapshot, ownerUrl: string): void {
+    const originalModule = loadOriginalModule(snapshot.originalSpecifier, ownerUrl)
+    if (!originalModule.ok) {
+      return
+    }
+
+    const originalFactory = () => createRestoreExports(originalModule.value)
+    for (const restoreSpecifier of snapshot.restoreSpecifiers) {
+      delegateModule(restoreSpecifier, originalFactory)
+    }
+  }
+
+  function clearPersistentModuleMocksForOwner(
+    ownerUrl: string,
+    restoreOriginals: boolean,
+  ): void {
+    for (const [resolvedSpecifier, snapshotsByOwner] of persistentSnapshots) {
+      const snapshot = snapshotsByOwner.get(ownerUrl)
+      if (snapshot) {
+        if (restoreOriginals && snapshot.reappliedDuringActiveRestore) {
+          restorePersistentOriginals(snapshot, ownerUrl)
+        }
+        snapshotsByOwner.delete(ownerUrl)
+      }
+      if (snapshotsByOwner.size === 0) {
+        persistentSnapshots.delete(resolvedSpecifier)
+      }
+    }
+  }
+
+  function hasPersistentModuleMockOwner(ownerUrl: string): boolean {
+    for (const snapshotsByOwner of persistentSnapshots.values()) {
+      if (snapshotsByOwner.has(ownerUrl)) {
+        return true
+      }
+    }
+
+    return false
+  }
+
+  function hasModuleMockOwner(ownerUrl: string): boolean {
+    return hasActiveModuleMockOwner(ownerUrl) || hasPersistentModuleMockOwner(ownerUrl)
+  }
+
+  function resolveInactiveRestoreOwner(callerUrl: string): string {
+    if (hasModuleMockOwner(callerUrl)) {
+      return callerUrl
+    }
+
+    return lastActiveTestOwnerUrl ?? callerUrl
+  }
+
+  function restoreModuleMocks(): void {
+    if (snapshotsByOwner.size === 0) {
+      return
+    }
+
+    restoreModuleMocksForRestoreCall(getCallerUrl(getCallerStack()))
+  }
+
+  function beginTestMockTracking(): void {
+    hasStartedTest = true
+    isActiveTest = true
+    const callerStack = getCallerStack()
+    activeTestOwnerUrl = getCallerUrl(callerStack)
+    lastActiveTestOwnerUrl = activeTestOwnerUrl
+  }
+
+  function endTestMockTracking(): void {
+    isActiveTest = !options.trackOnlyDuringActiveTest
+    activeTestOwnerUrl = null
+    lastRestoredSnapshots = []
+    lastRestoredSnapshotOwnerUrl = null
   }
 
   mockApi.module = (specifier: string, factory: MockModuleFactory): unknown => {
-    const callerUrl = getCallerUrl()
-    const restoreSpecifier = resolveSpecifier(specifier, callerUrl)
+    lastRestoredSnapshots = []
+    const callerStack = getCallerStack()
+    const callerUrl = getCallerUrl(callerStack)
+    const isParallelOwnerModuleCall = isParallelOwnerCall(callerStack, callerUrl)
 
-    if (!snapshots.has(restoreSpecifier)) {
-      const originalModule = loadOriginalModule(specifier, callerUrl)
-
-      if (originalModule.ok) {
-        const clonedExports = cloneModuleExports(originalModule.value)
-        snapshots.set(restoreSpecifier, {
-          restoreSpecifier,
-          restoreFactory: () => ({ ...clonedExports }),
+    if ((!isActiveTest || isParallelOwnerModuleCall) && isPersistentModuleMockOwner(callerUrl)) {
+      const resolvedSpecifier = resolveSpecifier(specifier, callerUrl)
+      const snapshotsByOwner = persistentSnapshots.get(resolvedSpecifier) ?? new Map<string, PersistentModuleSnapshot>()
+      const existingSnapshot = snapshotsByOwner.get(callerUrl)
+      if (existingSnapshot) {
+        existingSnapshot.restoreSpecifiers.add(specifier)
+        existingSnapshot.restoreSpecifiers.add(resolvedSpecifier)
+        existingSnapshot.restoreFactory = factory
+      } else {
+        snapshotsByOwner.set(callerUrl, {
+          originalSpecifier: specifier,
+          reappliedDuringActiveRestore: false,
+          restoreSpecifiers: new Set([specifier, resolvedSpecifier]),
+          restoreFactory: factory,
         })
+      }
+      persistentSnapshots.set(resolvedSpecifier, snapshotsByOwner)
+      return delegateModule(specifier, factory)
+    }
+
+    if (isActiveTest) {
+      const resolvedSpecifier = resolveSpecifier(specifier, callerUrl)
+      const ownerSnapshots = snapshotsByOwner.get(callerUrl) ?? new Map<string, ModuleSnapshot>()
+      const existingSnapshot = ownerSnapshots.get(resolvedSpecifier)
+
+      if (existingSnapshot) {
+        existingSnapshot.restoreSpecifiers.add(specifier)
+        existingSnapshot.restoreSpecifiers.add(resolvedSpecifier)
+        existingSnapshot.mockFactory = factory
+      } else {
+        const originalModule = loadOriginalModule(specifier, callerUrl)
+
+        if (originalModule.ok) {
+          const restoreExports = createRestoreExports(originalModule.value)
+          ownerSnapshots.set(resolvedSpecifier, {
+            mockFactory: factory,
+            restoreSpecifiers: new Set([specifier, resolvedSpecifier]),
+            restoreFactory: () => restoreExports,
+          })
+          snapshotsByOwner.set(callerUrl, ownerSnapshots)
+        }
       }
     }
 
@@ -135,10 +340,33 @@ export function installModuleMockLifecycle(
   }
 
   mockApi.restore = (): unknown => {
+    const callerStack = getCallerStack()
+    const callerUrl = getCallerUrl(callerStack)
     const result = delegateRestore()
-    restoreModuleMocks()
+    const isParallelOwnerRestoreCall = isParallelOwnerCall(callerStack, callerUrl)
+    const shouldTreatRestoreAsInactive =
+      !isActiveTest || (isParallelOwnerRestoreCall && hasModuleMockOwner(callerUrl))
+
+    if (shouldTreatRestoreAsInactive) {
+      const ownerUrl = resolveInactiveRestoreOwner(callerUrl)
+      restoreModuleMocksForRestoreCall(callerUrl, ownerUrl)
+      lastRestoredSnapshots = []
+      lastRestoredSnapshotOwnerUrl = null
+      clearPersistentModuleMocksForOwner(ownerUrl, hasStartedTest)
+      restorePersistentModuleMocksForRestoreCall(false)
+      return result
+    }
+
+    if (isParallelOwnerRestoreCall) {
+      restoreModuleMocksForRestoreCall(callerUrl, callerUrl)
+      restorePersistentModuleMocksForRestoreCall(true)
+      return result
+    }
+
+    restoreModuleMocksForRestoreCall(callerUrl, resolveActiveRestoreOwner(callerUrl))
+    restorePersistentModuleMocksForRestoreCall(true)
     return result
   }
 
-  return { restoreModuleMocks }
+  return { beginTestMockTracking, endTestMockTracking, restoreModuleMocks }
 }

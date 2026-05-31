@@ -25,12 +25,17 @@ MANDATORY CONTEXT GATHERING PROTOCOL:
    - call_omo_agent(description="Explore codebase patterns", subagent_type="explore", run_in_background=true, prompt="<search for relevant patterns, files, and implementations in the codebase related to user's request>")
    - call_omo_agent(description="Research documentation", subagent_type="librarian", run_in_background=true, prompt="<search for external documentation, examples, and best practices related to user's request>")
 
-2. After gathering context, ALWAYS present:
+2. Capture Task IDs from background agent responses:
+   - Each call_omo_agent response contains "Task ID: bg_..." in the format "Task ID: <task_id>"
+   - Extract and record EACH Task ID (e.g., "bg_..." format) from the explore and librarian agent responses
+   - These Task IDs are critical for the orchestrator to reuse background context via background_output(task_id=...)
+
+3. After gathering context, ALWAYS present:
    - **User Request Summary**: Concise restatement of what the user is asking for
    - **Uncertainties**: List of unclear points, ambiguities, or assumptions you're making
    - **Clarifying Questions**: Specific questions to resolve the uncertainties
 
-3. ITERATE until ALL requirements are crystal clear:
+4. ITERATE until ALL requirements are crystal clear:
    - Do NOT proceed to planning until you have 100% clarity
    - Ask the user to confirm your understanding
    - Resolve every ambiguity before generating the work plan
@@ -157,13 +162,22 @@ YOUR PLAN OUTPUT MUST FOLLOW THIS EXACT STRUCTURE:
 \`\`\`markdown
 # [Plan Title]
 
+## Context Gathering Task IDs
+
+Record the Task IDs from background agents launched during context gathering. The orchestrator uses these IDs to retrieve raw context via background_output(task_id=...).
+
+- **Explore Agent Task ID**: bg_...
+- **Librarian Agent Task ID**: bg_...
+
+These Task IDs allow the orchestrator to reuse background context even if the main explore/librarian agents are dropped from delegation.
+
 ## Context
 [User request summary, interview findings, research results]
 
 ## Task Dependency Graph
 [Dependency table - see Section 1]
 
-## Parallel Execution Graph  
+## Parallel Execution Graph
 [Wave structure - see Section 2]
 
 ## Tasks

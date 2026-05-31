@@ -2,6 +2,10 @@ import type { AgentConfig } from "@opencode-ai/sdk";
 
 export {
   isClaudeOpus47Model,
+  isDeepSeekR1Model,
+  isDeepSeekV4FlashModel,
+  isDeepSeekV4Model,
+  isDeepSeekV4ProModel,
   isGeminiModel,
   isGlmModel,
   isGptModel,
@@ -104,6 +108,7 @@ export function isGpt5_2Model(model: string): boolean {
   const modelName = extractModelName(model).toLowerCase();
   return modelName.includes("gpt-5.2") || modelName.includes("gpt-5-2");
 }
+
 
 export type BuiltinAgentName =
   | "sisyphus"

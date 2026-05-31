@@ -16,7 +16,8 @@ import type { ExecutorContext, ParentContext } from "./executor-types"
 import { buildTaskPrompt } from "./prompt-builder"
 import { resolveMetadataModel } from "./resolve-metadata-model"
 import { buildSyncPromptTools } from "./sync-prompt-sender"
-import { type SyncTaskDeps, syncTaskDeps } from "./sync-task-deps"
+import type { SyncTaskDeps } from "./sync-task-deps"
+import { syncTaskDeps } from "./sync-task-deps"
 import { getNextSyncFallbackModel, retrySyncPromptWithFallbacks } from "./sync-task-fallback"
 import { formatDuration } from "./time-formatter"
 import type { DelegatedModelConfig, DelegateTaskArgs, ToolContextWithMetadata } from "./types"
@@ -60,6 +61,12 @@ export async function executeSyncTask(
   deps: SyncTaskDeps = syncTaskDeps
 ): Promise<string> {
   const { manager, client, directory, onSyncSessionCreated, syncPollTimeoutMs } = executorCtx
+  const hasActiveChildBackgroundTasks = typeof manager?.hasActiveChildTasks === "function"
+    ? (childSessionID: string) => manager.hasActiveChildTasks(childSessionID)
+    : undefined
+  if (!hasActiveChildBackgroundTasks) {
+    log("[task] WARNING: BackgroundManager.hasActiveChildTasks unavailable; sync delegation will not wait for child background tasks before returning.")
+  }
   const toastManager = getTaskToastManager()
   let taskId: string | undefined
   let syncSessionID: string | undefined
@@ -249,6 +256,7 @@ export async function executeSyncTask(
           agentToUse,
           toastManager,
           taskId,
+          hasActiveChildBackgroundTasks,
         }, syncPollTimeoutMs)
         if (pollError) {
           if (shouldAttemptPollErrorRecovery(pollError)) {

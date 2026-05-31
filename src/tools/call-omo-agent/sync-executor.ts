@@ -30,6 +30,7 @@ type ExecuteSyncDeps = {
   processMessages: typeof processMessages
   setSessionFallbackChain: (sessionID: string, fallbackChain: FallbackEntry[] | undefined) => void
   clearSessionFallbackChain: (sessionID: string) => void
+  hasActiveChildBackgroundTasks?: (sessionID: string) => boolean
 }
 
 type SpawnReservation = {
@@ -177,7 +178,7 @@ export async function executeSync(
       return `Error: Failed to send prompt: ${errorMessage}\n\n<task_metadata>\nsession_id: ${sessionID}\n</task_metadata>`
     }
 
-    await deps.waitForCompletion(sessionID, toolContext, ctx)
+    await deps.waitForCompletion(sessionID, toolContext, ctx, deps.hasActiveChildBackgroundTasks)
 
     const responseText = await deps.processMessages(sessionID, ctx)
 

@@ -102,4 +102,46 @@ describe("waitForCompletion", () => {
       globalThis.setTimeout = originalSetTimeout
     }
   })
+
+  test("#given the child session owns active background tasks #when polling for completion #then it defers until those tasks finish", async () => {
+    // given: stable messages that would otherwise be treated as complete, with children active for the first checks
+    const originalDateNow = Date.now
+    const originalSetTimeout = globalThis.setTimeout
+    let currentTime = 0
+    Date.now = () => {
+      currentTime += 100
+      return currentTime
+    }
+    globalThis.setTimeout = ((handler: TimerHandler) => {
+      if (typeof handler === "function") {
+        handler()
+      }
+      return originalSetTimeout(() => {}, 0)
+    }) as typeof globalThis.setTimeout
+    const status = mock(async () => ({ data: { "ses-child": { type: "idle" } } }))
+    const messages = mock(async () => ({
+      data: [
+        { info: { id: "m1", role: "user" }, parts: [] },
+        { info: { id: "m2", role: "assistant" }, parts: [{ type: "text", text: "done" }] },
+      ],
+    }))
+    let activeChecks = 0
+    try {
+      // when: children report active for the first two completion checks, then clear
+      await waitForCompletion(
+        "ses-child",
+        createToolContext(),
+        createContext({ status, messages }),
+        () => {
+          activeChecks++
+          return activeChecks <= 2
+        },
+      )
+    } finally {
+      Date.now = originalDateNow
+      globalThis.setTimeout = originalSetTimeout
+    }
+    // then: completion was deferred across multiple checks while children were active
+    expect(activeChecks).toBeGreaterThanOrEqual(3)
+  })
 })

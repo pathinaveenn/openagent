@@ -75,7 +75,8 @@ import {
   recordToolCall,
   resolveCircuitBreakerSettings,
 } from "./loop-detector"
-import { ParentWakeNotifier, type ParentWakePromptContext } from "./parent-wake-notifier"
+import type { ParentWakePromptContext } from "./parent-wake-notifier"
+import { ParentWakeNotifier } from "./parent-wake-notifier"
 import { registerManagerForCleanup, unregisterManagerForCleanup } from "./process-cleanup"
 import { removeTaskToastTracking } from "./remove-task-toast-tracking"
 import {
@@ -99,7 +100,8 @@ import {
   type SubagentSpawnContext,
 } from "./subagent-spawn-limits"
 import { TaskHistory } from "./task-history"
-import { checkAndInterruptStaleTasks, pruneStaleTasksAndNotifications, type SessionStatusMap } from "./task-poller"
+import type { SessionStatusMap } from "./task-poller"
+import { checkAndInterruptStaleTasks, pruneStaleTasksAndNotifications } from "./task-poller"
 import {
   archiveBackgroundTask,
   forgetBackgroundTask,
@@ -1037,6 +1039,25 @@ The fallback retry session is now created and can be inspected directly.
       }
     }
     return tasks
+  }
+
+  /**
+   * Report whether the given session has direct child background tasks that are
+   * still in flight (`running` or `pending`).
+   *
+   * Used by the synchronous delegation pollers to avoid returning a subagent's
+   * result to its parent while that subagent is still waiting on background
+   * descendants it launched (for example a `plan` agent that delegated
+   * `explore` / `librarian`). Scoped to direct children only, not the full
+   * descendant tree.
+   *
+   * @param sessionID Parent session whose direct child tasks are inspected.
+   * @return True when at least one direct child task is `running` or `pending`.
+   */
+  hasActiveChildTasks(sessionID: string): boolean {
+    return this.getTasksByParentSession(sessionID).some(
+      t => t.status === "running" || t.status === "pending",
+    )
   }
 
   private updateBackgroundTaskMarker(parentSessionID: string): void {

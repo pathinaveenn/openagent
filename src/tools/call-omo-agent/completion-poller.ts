@@ -1,6 +1,10 @@
 import type { PluginInput } from "@opencode-ai/plugin"
-import { log } from "../../shared"
-import { normalizeSDKResponse } from "../../shared"
+import { log, normalizeSDKResponse } from "../../shared"
+import {
+  CHILD_WAKE_GRACE_MS,
+  createChildTaskDeferralState,
+  shouldDeferForChildTasks,
+} from "../../shared/child-task-deferral"
 
 export async function waitForCompletion(
   sessionID: string,
@@ -11,7 +15,8 @@ export async function waitForCompletion(
     abort: AbortSignal
     metadata?: (input: { title?: string; metadata?: Record<string, unknown> }) => void
   },
-  ctx: PluginInput
+  ctx: PluginInput,
+  hasActiveChildBackgroundTasks?: (sessionID: string) => boolean
 ): Promise<void> {
   log(`[call_omo_agent] Polling for completion...`)
 
@@ -23,6 +28,14 @@ export async function waitForCompletion(
   let stablePolls = 0
   const STABILITY_REQUIRED = 3
   let sawActiveStatus = false
+  const childTaskDeferral = createChildTaskDeferralState()
+  const deferForChildTasks = (currentAssistantId: string | undefined): boolean =>
+    shouldDeferForChildTasks(childTaskDeferral, {
+      sessionID,
+      currentAssistantId,
+      hasActiveChildBackgroundTasks,
+      graceMs: CHILD_WAKE_GRACE_MS,
+    })
 
   while (Date.now() - pollStart < MAX_POLL_TIME_MS) {
     if (toolContext.abort?.aborted) {
@@ -61,6 +74,18 @@ export async function waitForCompletion(
     if (currentMsgCount > 0 && currentMsgCount === lastMsgCount) {
       stablePolls++
       if (stablePolls >= STABILITY_REQUIRED) {
+        let currentAssistantId: string | undefined
+        for (let i = msgs.length - 1; i >= 0; i--) {
+          const info = (msgs[i] as { info?: { role?: string; id?: string } })?.info
+          if (info?.role === "assistant") {
+            currentAssistantId = info.id
+            break
+          }
+        }
+        if (deferForChildTasks(currentAssistantId)) {
+          stablePolls = 0
+          continue
+        }
         log(`[call_omo_agent] Session complete, ${currentMsgCount} messages`)
         break
       }

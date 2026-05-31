@@ -1,4 +1,5 @@
-import { tool, type PluginInput, type ToolDefinition } from "@opencode-ai/plugin"
+import type { PluginInput, ToolDefinition } from "@opencode-ai/plugin"
+import { tool } from "@opencode-ai/plugin"
 import { ALLOWED_AGENTS, CALL_OMO_AGENT_DESCRIPTION } from "./constants"
 import type { CallOmoAgentArgs, ToolContextWithMetadata } from "./types"
 import type { BackgroundManager } from "../../features/background-agent"
@@ -20,7 +21,16 @@ import { createOrGetSession } from "./session-creator"
 import { processMessages } from "./message-processor"
 import { waitForCompletion } from "./completion-poller"
 
-function createSyncExecutorDeps(modelFallbackControllerAccessor?: ModelFallbackControllerAccessor) {
+function createSyncExecutorDeps(
+  backgroundManager: BackgroundManager,
+  modelFallbackControllerAccessor?: ModelFallbackControllerAccessor,
+) {
+  const hasActiveChildBackgroundTasks = typeof backgroundManager?.hasActiveChildTasks === "function"
+    ? (sessionID: string) => backgroundManager.hasActiveChildTasks(sessionID)
+    : undefined
+  if (!hasActiveChildBackgroundTasks) {
+    log("[call_omo_agent] WARNING: BackgroundManager.hasActiveChildTasks unavailable; sync agent will not wait for child background tasks before returning.")
+  }
   return {
     createOrGetSession,
     waitForCompletion,
@@ -31,6 +41,7 @@ function createSyncExecutorDeps(modelFallbackControllerAccessor?: ModelFallbackC
     clearSessionFallbackChain: (sessionID: string) => {
       modelFallbackControllerAccessor?.clearSessionFallbackChain(sessionID)
     },
+    hasActiveChildBackgroundTasks,
   }
 }
 
@@ -185,7 +196,7 @@ export function createCallOmoAgent(
             args,
             toolCtx,
             ctx,
-            createSyncExecutorDeps(modelFallbackControllerAccessor),
+            createSyncExecutorDeps(backgroundManager, modelFallbackControllerAccessor),
             fallbackChain,
             spawnReservation,
             resolvedModel,
@@ -200,7 +211,7 @@ export function createCallOmoAgent(
         args,
         toolCtx,
         ctx,
-        createSyncExecutorDeps(modelFallbackControllerAccessor),
+        createSyncExecutorDeps(backgroundManager, modelFallbackControllerAccessor),
         fallbackChain,
         undefined,
         resolvedModel,

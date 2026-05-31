@@ -263,6 +263,7 @@ export class BackgroundManager {
   private loggedSessionStatusUnavailable = false
   readonly taskHistory = new TaskHistory()
   private cachedCircuitBreakerSettings?: CircuitBreakerSettings
+  private connectedProvidersOverride?: string[] | null
 
   constructor(config: BackgroundManagerConfig) {
     const { pluginContext, ...options } = config
@@ -1948,6 +1949,7 @@ The fallback retry session is now created and can be inspected directly.
       idleDeferralTimers: this.idleDeferralTimers,
       queuesByKey: this.queuesByKey,
       processKey: (key: string) => this.processKey(key),
+      connectedProviders: this.connectedProvidersOverride,
       onRetrying: ({ task, source }) => {
         const currentAttempt = getCurrentAttempt(task)
         const previousAttempt = getPreviousAttempt(task, currentAttempt?.attemptId)
@@ -2423,7 +2425,7 @@ The task was re-queued on a fallback model after a retryable failure.
       : task.status === "interrupt"
         ? "INTERRUPTED"
         : task.status === "error"
-          ? "ERROR"
+          ? "FAILED WITH ERROR"
           : "CANCELLED"
     const notification = buildBackgroundTaskNotificationText({
       task,
